@@ -1,9 +1,8 @@
-/** Publications citées par les étapes. Une entrée sans adresse décrit l'installation représentée, pas une publication. */
+/** Publications citées par les étapes. */
 const article = (label, doi) => ({ label, url: `https://doi.org/${doi}` });
 const page = (label, url) => ({ label, url });
 
 export const references = {
-  conception: { label: 'conception de la serre représentée' },
   fao: page('Somerville et al. 2014, FAO n° 589', 'https://www.fao.org/3/i4021e/i4021e.pdf'),
   clough: article('Clough et al. 1973, J. Chem. Phys.', '10.1063/1.1680328'),
   davidson2004: article('Davidson & Summerfelt 2004, Aquac. Eng.', '10.1016/j.aquaeng.2004.03.009'),

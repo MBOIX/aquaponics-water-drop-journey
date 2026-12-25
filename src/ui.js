@@ -8,9 +8,8 @@ const keepUnits = (text) => text.replace(/(\d) (?=\d|%|[°µ]|[a-zA-Z]{1,3}\b)/g
 
 const appear = (node) => node.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'ease-out' });
 
-/** Lien vers la publication ; simple texte quand la source n'a pas d'adresse. */
+/** Lien vers la publication. */
 function citation({ label, url }) {
-  if (!url) return label;
   const link = document.createElement('a'); link.href = url; link.textContent = label; link.target = '_blank'; link.rel = 'noopener noreferrer'; return link;
 }
 
