@@ -1,0 +1,26 @@
+# Le voyage d'une goutte d'eau
+
+Une cinématique 3D dans le navigateur : on suit une molécule d'eau dans une serre aquaponique, de la branchie d'une carpe jusqu'aux nuages. 49 étapes, une vingtaine de minutes, avec un atelier interactif des molécules.
+
+*A 3D journey, in French, following a single water molecule through an aquaponic greenhouse.*
+
+**[Lancer le voyage](https://mboix.github.io/aquaponics-water-drop-journey/)**
+
+## Commandes
+
+- `←` `→` : étape précédente ou suivante ; `↑` `↓` : chapitre
+- `Espace` : lecture automatique ou manuelle
+- `S` science, `M` son, `F` plein écran, `H` masquer l'interface
+
+## Développement
+
+```bash
+npm ci
+npm test                # tests unitaires
+npm run build           # écrit dist/index.html, un fichier unique qui marche hors connexion
+npm run test:browser    # parcours complet dans Chrome (CHROME_PATH pour un autre emplacement)
+```
+
+Chaque envoi sur `main` teste, construit et publie le site avec GitHub Actions.
+
+Les textes sont dans `src/content.js`, les publications citées dans `src/references.js`. Rendu : [Three.js](https://threejs.org) (licence MIT). Le son est entièrement synthétisé.

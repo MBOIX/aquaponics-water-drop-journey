@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le voyage d’une goutte d’eau</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="view" aria-label="Cinématique 3D du voyage d’une goutte d’eau"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="heading"><p id="chapter"></p><h1 id="title"></h1></header>
+<aside id="panel" aria-live="polite"><div id="science"></div><p id="equation"></p><p id="source"></p></aside>
+<p id="odometer"></p>
+<p id="quote" aria-live="polite"></p>
+<div id="workshop" hidden></div>
+<nav id="bar">
+  <button id="previous" title="Sous-phase précédente (←)" aria-label="Sous-phase précédente">←</button>
+  <button id="auto" title="Lecture automatique (espace)"></button>
+  <button id="next" title="Sous-phase suivante (→)" aria-label="Sous-phase suivante">→</button>
+  <div id="track"></div>
+  <span id="count"></span>
+  <p id="hint" aria-hidden="true" hidden><b></b><span></span></p>
+  <button id="panelToggle" title="Panneau scientifique (S)">Science</button>
+  <button id="sound" title="Son (M)">Son</button>
+  <button id="full" title="Plein écran (F)">Plein écran</button>
+</nav>
+<section id="intro">
+  <div>
+    <h2>Le voyage d’une goutte d’eau</h2>
+    <p>Une molécule d’eau traverse une serre aquaponique, de la branchie d’une carpe jusqu’aux nuages.</p>
+    <button id="start" disabled>Préparation des décors…</button>
+    <dl>
+      <dt>← →</dt><dd>sous-phase précédente ou suivante</dd>
+      <dt>↑ ↓</dt><dd>chapitre précédent ou suivant</dd>
+      <dt>Espace</dt><dd>lecture automatique ou manuelle</dd>
+      <dt>S · M · F · H</dt><dd>science, son, plein écran, masquer l’interface</dd>
+      <dt>Souris</dt><dd>glisser pour tourner, molette pour approcher</dd>
+    </dl>
+  </div>
+</section>
+<p id="failure" hidden></p>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
