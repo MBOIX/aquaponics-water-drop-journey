@@ -3,7 +3,7 @@
  * Les places viennent du plan final ; les hauteurs respectent l'écoulement par gravité, des cuves jusqu'à la pompe.
  */
 export const TANKS = [[0.27, -3.2], [2.03, -3.2]];
-export const TANK = { radius: 0.68, insulated: 0.775, height: 0.9, water: 0.8 };
+export const TANK = { radius: 0.68, insulated: 0.775, height: 0.9, water: 0.8, floor: 0.42 };
 export const FILTERS = [[2.32, -1.39], [1.545, -1.39]];
 export const BIOFILTERS = [[-2.08, -1.26], [-0.82, -1.26], [0.42, -1.26]];
 export const BIOFILTER = { width: 1.12, depth: 0.86 };

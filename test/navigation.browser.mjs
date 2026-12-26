@@ -15,6 +15,7 @@ try {
   assert.ok(await invitation()); assert.ok(await preparing()); await phone.tap('#handheld button'); assert.ok(!await invitation()); await phone.waitForFunction("!document.getElementById('start').disabled", { timeout: 40000 }); await phone.close(); console.log('invitation sur téléphone : correct');
 
   const started = Date.now(); await page.goto(file); await page.waitForFunction("!document.getElementById('start').disabled", { timeout: 40000 }); assert.ok(await page.$eval('#handheld', (n) => n.hidden)); console.log(`prêt en ${Date.now() - started} ms`);
+  assert.equal(await page.$eval('#loading', (n) => getComputedStyle(n).display), 'none'); assert.ok(await page.$eval('#bar', (n) => getComputedStyle(n).visibility === 'visible'));
   await page.click('#start'); await wait(600);
 
   await page.keyboard.press('ArrowRight'); await reaches(2); await page.keyboard.press('ArrowRight'); await reaches(3);
@@ -27,6 +28,7 @@ try {
   await page.keyboard.press('m'); assert.ok(await page.$eval('#sound', (n) => n.classList.contains('off'))); await page.keyboard.press('m');
   await page.keyboard.press('h'); assert.ok(await page.evaluate(() => document.body.classList.contains('bare'))); await page.keyboard.press('h');
   console.log('manuel, science, son, interface masquée : correct');
+  await page.keyboard.press('d'); await page.waitForFunction("document.querySelectorAll('#debug dd').length > 10", { timeout: 5000 }); assert.match(await page.$eval('#debug', (n) => n.textContent), /Images par seconde\s*\d/); await page.keyboard.press('d'); assert.ok(await page.$eval('#debug', (n) => n.hidden)); console.log('mesures techniques : correct');
 
   await page.keyboard.press(' '); await reaches(1); const before = Date.now(); await reaches(1);
   await page.waitForFunction("document.getElementById('count').textContent.startsWith('2 /')", { timeout: 30000 }); console.log(`avance automatique après ${Date.now() - before} ms`);

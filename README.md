@@ -10,7 +10,7 @@ Une cinématique 3D dans le navigateur : on suit une molécule d'eau dans une se
 
 - `←` `→` : étape précédente ou suivante ; `↑` `↓` : chapitre
 - `Espace` : lecture automatique ou manuelle
-- `S` science, `M` son, `F` plein écran, `H` masquer l'interface
+- `S` science, `M` son, `F` plein écran, `H` masquer l'interface, `D` mesures techniques (ou `?debug` dans l'adresse)
 
 ## Développement
 
@@ -18,6 +18,7 @@ Une cinématique 3D dans le navigateur : on suit une molécule d'eau dans une se
 npm ci
 npm test                # tests unitaires
 npm run build           # écrit dist/index.html, un fichier unique qui marche hors connexion
+npm run lumiere         # recalcule la lumière de la serre par lancer de rayons, puis relancer build
 npm run test:browser    # parcours complet dans Chrome (CHROME_PATH pour un autre emplacement)
 ```
 

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { V, mat, add, group, instances, random, blob } from '../kit.js';
+import { plankBox, tile } from '../surfaces.js';
+import { tankLiner } from '../tank.js';
 import { fish } from '../fish.js';
 import { tomato, cutting } from '../plants.js';
 import { lettuce, leek, eggplant, squash, sapling } from '../vegetables.js';
@@ -9,9 +11,9 @@ const CLAY = ['#a4532f', '#8c4426', '#b9643a'], flat = -Math.PI / 2;
 const palette = () => ({
   water: mat({ color: '#2f7f7a', color2: '#1d5b5a', opacity: 0.82, rough: 0.05, coat: 1, bump: 0.5, freq: 5, wobble: 0.012, wobbleFreq: 5, env: 1.8, wobbleSpeed: 1.5 }),
   clearWater: mat({ color: '#4fa39b', color2: '#3a8580', opacity: 0.17, rough: 0.34, coat: 0.25, bump: 0.35, freq: 5, wobble: 0.008, wobbleFreq: 5, env: 0.8, wobbleSpeed: 1.5 }),
-  black: mat({ color: '#17191b', rough: 0.45, coat: 0.3, side: THREE.DoubleSide }), pvc: mat({ color: '#7f868b', rough: 0.4, coat: 0.3 }), plank: mat({ color: '#9a6f48', color2: '#7a5232', freq: 8, bump: 0.4 }),
-  sand: mat({ color: '#d8c193', color2: '#b79a68', freq: 12, bump: 1.4, grain: 1, rough: 1 }), terracotta: mat({ color: '#ffffff', rough: 0.95, bump: 0.8, freq: 40 }), steel: mat({ color: '#b8bcc0', metal: 0.9, rough: 0.35 }),
-  tote: mat({ color: '#c3c9c4', rough: 0.35, coat: 0.3, side: THREE.DoubleSide }), pebble: blob(0.017, 2, 0.12, 1.5, 3),
+  black: mat({ color: '#17191b', rough: 0.45, coat: 0.3, side: THREE.DoubleSide }), pvc: mat({ color: '#7f868b', rough: 0.4, coat: 0.3 }), plank: mat({ surface: 'charpente', color: '#d8c4b0', rough: 1 }),
+  sand: mat({ surface: 'sable', rough: 1 }), terracotta: mat({ color: '#ffffff', rough: 0.95, bump: 0.8, freq: 40 }), steel: mat({ color: '#b8bcc0', metal: 0.9, rough: 0.35 }),
+  tote: mat({ surface: 'plastique', color: '#cbd1cc', rough: 0.9, coat: 0.2, side: THREE.DoubleSide }), pebble: blob(0.017, 0, 0.12, 1.5, 3),
 });
 
 /** Tuyau à coudes arrondis, passant par les angles donnés. */
@@ -27,13 +29,12 @@ export function pipeline(points, bend = 0.05) {
 
 /** Cuves isolées et leurs trois espèces. */
 function fishTanks(g, { black, clearWater }) {
-  const foam = mat({ color: '#e6da9a', color2: '#dccf8c', freq: 9, bump: 0.5, rough: 0.95 }), fishes = [];
+  const foam = mat({ surface: 'mousse', rough: 1 }), fishes = [], liner = tankLiner(TANK.radius, TANK.floor, TANK.height, [0.66]), plastic = { surface: 'polyethylene', rough: 1, coat: 0.3 }, wall = mat({ ...plastic, color: '#26292b', side: THREE.DoubleSide }), bottom = mat({ ...plastic, color: '#35575a' });
   TANKS.forEach(([x, z], n) => {
-    add(g, new THREE.CylinderGeometry(TANK.insulated, TANK.insulated, TANK.height - 0.03, 64, 1, true), foam, x, TANK.height / 2, z).castShadow = true;
-    add(g, new THREE.RingGeometry(TANK.radius, TANK.insulated, 64), foam, x, TANK.height - 0.015, z).rotation.x = flat;
-    add(g, new THREE.CylinderGeometry(TANK.radius, TANK.radius * 0.95, TANK.height, 64, 1, true), black, x, TANK.height / 2, z);
-    add(g, new THREE.TorusGeometry(TANK.radius, 0.018, 12, 64), black, x, TANK.height, z).rotation.x = flat;
-    add(g, new THREE.CircleGeometry(TANK.radius * 0.97, 48), mat({ color: '#2b4a48', color2: '#1d3433', freq: 3 }), x, 0.42, z).rotation.x = flat;
+    add(g, tile(new THREE.CylinderGeometry(TANK.insulated, TANK.insulated, TANK.height - 0.03, 64, 1, true), 'mousse', Math.PI * 2 * TANK.insulated, TANK.height), foam, x, TANK.height / 2, z).castShadow = true;
+    add(g, tile(new THREE.RingGeometry(TANK.radius, TANK.insulated, 64), 'mousse', TANK.insulated * 2, TANK.insulated * 2), foam, x, TANK.height - 0.015, z).rotation.x = flat;
+    add(g, liner.wall, wall, x, 0, z); add(g, liner.floor, bottom, x, 0, z);
+    add(g, new THREE.TorusGeometry(TANK.radius, 0.018, 12, 160), black, x, TANK.height, z).rotation.x = flat;
     add(g, new THREE.CircleGeometry(TANK.radius * 0.99, 64), clearWater, x, TANK.water, z).rotation.x = flat;
     ['carpe', 'carassin', 'tanche', 'carassin', 'carpe', 'tanche'].forEach((kind, i) => {
       const f = fish(kind, { carpe: 0.4, carassin: 0.25, tanche: 0.31 }[kind] * (i > 2 ? 0.82 : 1)); g.add(f);
@@ -57,16 +58,16 @@ function standPipes(g, { black }) {
 function tankCladding(g, { boards, wood: plank }) {
   const { height, thickness } = ENCLOSURE;
   ENCLOSURE_WALLS.forEach(([x, z, length, turned]) => {
-    const wall = add(g, new THREE.BoxGeometry(length, height, thickness), boards, x, height / 2, z), cap = add(g, new THREE.BoxGeometry(length + 0.04, 0.03, thickness + 0.05), plank, x, height + 0.015 + turned * 0.001, z);
+    const wall = add(g, plankBox([length, height, thickness], { name: 'bardage', along: 0 }), boards, x, height / 2, z), cap = add(g, plankBox([length + 0.04, 0.03, thickness + 0.05]), plank, x, height + 0.015 + turned * 0.001, z);
     [wall, cap].forEach((m) => { m.rotation.y = turned * Math.PI / 2; m.castShadow = m.receiveShadow = true; });
   });
-  [-0.66, 2.96].forEach((x) => [-4.13, -2.27].forEach((z) => { add(g, new THREE.BoxGeometry(0.11, height + 0.02, 0.11), plank, x, height / 2, z).castShadow = true; }));
+  [-0.66, 2.96].forEach((x) => [-4.13, -2.27].forEach((z) => { add(g, plankBox([0.11, height + 0.02, 0.11]), plank, x, height / 2, z).castShadow = true; }));
 }
 
 function radialFilters(g, { plank, water }) {
-  const barrel = mat({ color: '#2f6ea8', rough: 0.4, coat: 0.4, side: THREE.DoubleSide }), sleeve = mat({ color: '#a5a6a2', side: THREE.DoubleSide });
+  const barrel = mat({ surface: 'plastique', color: '#2c69a3', rough: 0.9, coat: 0.25, side: THREE.DoubleSide }), sleeve = mat({ color: '#a5a6a2', side: THREE.DoubleSide });
   FILTERS.forEach(([x, z]) => {
-    add(g, new THREE.BoxGeometry(0.76, 0.07, 0.8), plank, x, 0.065, z).castShadow = true;
+    add(g, plankBox([0.76, 0.07, 0.8]), plank, x, 0.065, z).castShadow = true;
     add(g, new THREE.CylinderGeometry(0.285, 0.285, 0.7, 48, 1, true), barrel, x, 0.45, z).castShadow = true;
     [0.3, 0.58, 0.8].forEach((y) => { add(g, new THREE.TorusGeometry(0.288, 0.013, 8, 48), barrel, x, y, z).rotation.x = flat; });
     add(g, new THREE.CircleGeometry(0.28, 40), water, x, 0.725, z).rotation.x = flat; add(g, new THREE.CylinderGeometry(0.09, 0.09, 0.26, 24, 1, true), sleeve, x, 0.7, z);
@@ -91,7 +92,7 @@ const BEDS = [
 function biofilters(g, materials, r) {
   BIOFILTERS.forEach(([x, z], k) => {
     const { width, depth } = BIOFILTER; tote(g, materials, { x, z, width, depth, bottom: 0.2, height: 0.5 });
-    [-0.4, 0.4].forEach((dx) => { add(g, new THREE.BoxGeometry(0.18, 0.18, depth), materials.plank, x + dx, 0.11, z).castShadow = true; });
+    [-0.4, 0.4].forEach((dx) => { add(g, plankBox([0.18, 0.18, depth]), materials.plank, x + dx, 0.11, z).castShadow = true; });
     add(g, new THREE.BoxGeometry(width - 0.03, 0.02, depth - 0.03), mat({ color: '#7c3f26', rough: 1 }), x, 0.665, z);
     const clay = instances(materials.pebble, materials.terracotta, 1500, (d) => { d.position.set(x + r.around(width / 2 - 0.03), 0.68 + r() * 0.025, z + r.around(depth / 2 - 0.03)); d.scale.setScalar(r.between(0.6, 1.2)); return CLAY[Math.floor(r() * 3)]; }); clay.receiveShadow = true; g.add(clay);
     BEDS[k](r).forEach(([plant, dx, dz]) => { plant.position.set(x + dx, 0.685, z + dz); plant.traverse((o) => { o.castShadow = true; }); g.add(plant); });
@@ -100,9 +101,9 @@ function biofilters(g, materials, r) {
 
 /** Douze seaux hollandais sur un rang, chacun avec son plant de tomate et sa ficelle. */
 function dutchBuckets(g, { plank, black, pebble, terracotta }, r) {
-  const bucket = mat({ color: '#8f8d85', rough: 0.5, coat: 0.2, side: THREE.DoubleSide }), { x, z, width, depth, height } = TROUGH;
-  add(g, new THREE.BoxGeometry(width, height - 0.03, depth), plank, x, height / 2, z).castShadow = true;
-  [-1, 1].forEach((s) => { add(g, new THREE.BoxGeometry(width, 0.06, 0.03), plank, x, height + 0.005, z + s * depth / 2).castShadow = true; });
+  const bucket = mat({ surface: 'plastique', color: '#96948c', rough: 1, coat: 0.1, side: THREE.DoubleSide }), { x, z, width, depth, height } = TROUGH;
+  add(g, plankBox([width, height - 0.03, depth]), plank, x, height / 2, z).castShadow = true;
+  [-1, 1].forEach((s) => { add(g, plankBox([width, 0.06, 0.03]), plank, x, height + 0.005, z + s * depth / 2).castShadow = true; });
   BUCKETS.forEach(([bx, bz], i) => {
     add(g, new THREE.CylinderGeometry(0.122, 0.1, 0.28, 40, 1, true), bucket, bx, 0.34, bz).castShadow = true;
     add(g, new THREE.TorusGeometry(0.123, 0.006, 8, 40), bucket, bx, 0.48, bz).rotation.x = flat; add(g, new THREE.CircleGeometry(0.118, 32), black, bx, 0.445, bz).rotation.x = flat;
@@ -119,8 +120,8 @@ const nursery = [(h, seed) => sapling('figuier', h, seed), (h, seed) => sapling(
 function sandBed(g, { plank, sand }, r) {
   const { x, z, width, depth, height } = SAND, relief = new THREE.PlaneGeometry(width - 0.08, depth - 0.08, 120, 48); relief.rotateX(flat);
   const p = relief.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, -0.035 * Math.cos(p.getZ(i) / depth * Math.PI * 4)); relief.computeVertexNormals();
-  [[width, 0.04, 0, depth / 2], [width, 0.04, 0, -depth / 2], [0.04, depth, width / 2, 0], [0.04, depth, -width / 2, 0]].forEach(([w, d, dx, dz]) => { add(g, new THREE.BoxGeometry(w, height, d), plank, x + dx, height / 2, z + dz).castShadow = true; });
-  add(g, relief, sand, x, height - 0.07, z).receiveShadow = true;
+  [[width, 0.04, 0, depth / 2], [width, 0.04, 0, -depth / 2], [0.04, depth, width / 2, 0], [0.04, depth, -width / 2, 0]].forEach(([w, d, dx, dz]) => { add(g, plankBox([w, height, d]), plank, x + dx, height / 2, z + dz).castShadow = true; });
+  add(g, tile(relief, 'sable', width, depth), sand, x, height - 0.07, z).receiveShadow = true;
   for (let i = 0; i < 22; i++) { const row = i % 2 ? 1 : -1, column = Math.floor(i / 2), c = (column + (i % 2)) % 2 ? lettuce(r.between(0.1, 0.13), i, ['batavia', 'rouge', 'romaine'][i % 3]) : nursery[(column * 3 + (i % 2)) % 4](r.between(0.42, 0.62), i); c.position.set(x - width / 2 + 0.2 + Math.floor(i / 2) * 0.26, height - 0.05, z + row * depth / 4); c.rotation.y = r() * 6; c.traverse((o) => { o.castShadow = true; }); g.add(c); }
 }
 

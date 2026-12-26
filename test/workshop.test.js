@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Workshop, SCALES, PARTNERS } from '../src/workshop.js';
 import { workshopChoices } from '../src/content.js';
 import { NEIGHBOURHOODS, levelScale } from '../src/scenes/atelier.js';
-import { wasteDrift } from '../src/scenes/bassins.js';
+import { wasteDrift } from '../src/scenes/fond-de-cuve.js';
 
 test('chaque bouton de l’atelier correspond à un choix connu et documenté', () => {
   const ids = Object.fromEntries(workshopChoices.map(([, kind, options]) => [kind, options.map((o) => o.id)]));

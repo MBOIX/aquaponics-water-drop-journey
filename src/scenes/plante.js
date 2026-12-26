@@ -1,6 +1,10 @@
 import * as THREE from 'three';
-import { noise3, V, mat, stage, add, group, instances, animateInstances, random, tube, motes, heroDrop, blob, mix, smooth, stream, molecule, membrane, protein, spline, loft, glow, lightShafts, showZone } from '../kit.js';
+import { grain, noise3, V, mat, stage, add, group, instances, animateInstances, random, tube, motes, heroDrop, blob, mix, smooth, stream, molecule, membrane, protein, spline, loft, glow, lightShafts, showZone } from '../kit.js';
 import { reaction, waterTracks } from '../reaction.js';
+import { tile } from '../surfaces.js';
+import { colonies, filaments, grow, hairRoots, rootShape, rootSkin, soilGrains } from '../root.js';
+import { borderedPit, cellTissue, fibrilWall, pitPlaces } from '../tissue.js';
+
 
 /** Remplit un disque de cellules jointives, autour des vaisseaux déjà placés : [x, y, rayon]. */
 function packCells(obstacles, radius, r) {
@@ -30,18 +34,32 @@ function epidermisGeometry(r) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); g.computeVertexNormals(); return g;
 }
 
+/** Nombre de cellules de l'endoderme, l'anneau qui porte la bande de Caspary. */
+const ENDODERMIS = 24;
+/** Racine et son manchon de sol : épiderme en relief, poils collés aux grains, films d'eau, microbes et filaments de champignons. */
+function rhizosphere(scene, r) {
+  const shape = rootShape([-1.2, 13, -1], [0.2, 6, 0], [0, 0, 0], [0.4, -4.5, 0.2], [0.2, -7, 0.4]), grains = soilGrains(shape, 760, r), up = V(0, 1, 0);
+  add(scene, rootSkin(shape), mat({ color: '#ffffff', vertexColors: true, freq: 5, bump: 0.16, grain: 1, rough: 0.42, coat: 0.6, rim: 0.4, rimColor: '#fff0c4', glow: '#8a6a30', glowPower: 0.4 }));
+  const sprouts = hairRoots(shape).map(({ at, normal, ripe }) => ({ thickness: r.between(0.017, 0.027), flare: 3.2, ...grow({ from: at, direction: normal.clone().add(V(0, r.around(0.45), 0)), length: r.between(1.8, 5.2) * ripe + 0.12, wander: 0.075, grains, r }) }));
+  add(scene, filaments(sprouts, 24), mat({ color: '#f6f3e4', opacity: 0.5, depthWrite: true, rough: 0.12, coat: 1, rim: 0.8, rimPow: 1.6, rimColor: '#fff9e6', glow: '#7c7250', glowPower: 0.25, env: 1.8 }));
+  const mineral = () => mat({ color: '#ffffff', color2: '#e9cfa4', freq: 2.6, bump: 0.75, pores: 4, mixSharp: 1.6, rough: 0.5, coat: 0.5, rim: 0.3, rimPow: 1.9, rimColor: '#ffd9a0', glow: '#5a3a1c', glowPower: 0.4, env: 1.6 });
+  [3, 8, 14].forEach((seed, k) => { const mine = grains.filter((_, i) => i % 3 === k); scene.add(instances(grain(seed), mineral(), mine.length, (d, i) => { d.position.copy(mine[i].p); d.scale.setScalar(mine[i].s * 1.08); d.rotation.set(r() * 6, r() * 6, r() * 6); return ['#dcb886', '#c79a68', '#efe2c8', '#b98a6a', '#d5cfc2', '#8d6a4c'][Math.floor(r() * 6)]; })); });
+  const crumb = blob(1, 3, 0.5, 2.2, 7); scene.add(instances(crumb, mat({ color: '#ffffff', color2: '#7d5a3a', freq: 4, bump: 1.2, grain: 1, rough: 0.95 }), 150, (d) => { const { p, s } = grains[Math.floor(r() * grains.length)], n = V(r.around(1), r.around(1), r.around(1)).normalize(); d.position.copy(p).addScaledVector(n, s); d.scale.setScalar(r.between(0.08, 0.26)); d.rotation.set(r() * 6, r() * 6, 0); return ['#4a3020', '#5e4028', '#38251a'][Math.floor(r() * 3)]; }));
+  // Là où un poil touche un grain, la capillarité retient un film d'eau.
+  const films = sprouts.flatMap(({ contacts }) => contacts.filter((_, i) => i % 4 === 1)); scene.add(instances(new THREE.SphereGeometry(0.15, 18, 12).scale(1, 0.42, 1), mat({ color: '#d8f6ff', opacity: 0.3, rough: 0.03, coat: 1, rim: 0.7, rimPow: 2.2, rimColor: '#c9f4ff', env: 2.2 }), films.length, (d, i) => { d.position.copy(films[i].at); d.quaternion.setFromUnitVectors(up, films[i].normal); d.scale.setScalar(r.between(0.7, 1.7)); }));
+  const threads = Array.from({ length: 34 }, () => { const { p, s } = grains[Math.floor(r() * grains.length)], n = V(r.around(1), r.around(1), r()).normalize(); return { thickness: r.between(0.011, 0.02), ...grow({ from: p.clone().addScaledVector(n, s + 0.03), direction: V(-p.x, r.around(3), -p.z * 0.5), length: r.between(4, 9), step: 0.2, wander: 0.16, thickness: 0.02, grains, r }) }; });
+  add(scene, filaments(threads, 60, 5), mat({ color: '#fff3dc', rough: 0.4, rim: 0.6, rimColor: '#fff8e8', glow: '#6a5838', glowPower: 0.3 }));
+  const microbes = colonies({ shape, hairs: sprouts, grains, count: 3600, r });
+  [[new THREE.CapsuleGeometry(0.026, 0.085, 4, 9), '#74c46a', '#dcffc8'], [new THREE.SphereGeometry(0.036, 10, 8), '#e8a94c', '#ffe6b4'], [new THREE.CapsuleGeometry(0.017, 0.15, 3, 8), '#d9788c', '#ffd2da']].forEach(([body, color, rimColor], kind) => {
+    const mine = microbes.filter((m) => m.kind === kind); scene.add(instances(body, mat({ color, rough: 0.35, coat: 0.6, rim: 0.6, rimColor }), mine.length, (d, i) => { const { at, along, normal } = mine[i]; d.position.copy(at); d.quaternion.setFromUnitVectors(up, along); d.rotateOnWorldAxis(normal, r.around(0.5)); d.scale.setScalar(r.between(0.8, 1.3)); }));
+  });
+  scene.add(motes({ count: 900, box: [18, 16, 14], size: 0.03, color: '#ffe9b0', opacity: 0.55 }));
+}
+
 /** Racine : poils absorbants, transporteurs, coupe jusqu'au xylème. */
 export function racine() {
   const scene = stage({ top: '#7a8f4a', mid: '#2b2f1a', bottom: '#0e0f08', fog: 0.03, noise: 0.75, key: '#fff0c8', keyPower: 3.5, rimLight: '#d2ff8f', rimPower: 1.4, ambient: 0.4, exposure: 0.5 }), r = random(91);
-  const skin = mat({ color: '#f1e8cf', color2: '#cdb98c', freq: 1.6, bump: 0.7, rough: 0.4, coat: 0.5, rim: 0.6, rimColor: '#fffbe0' });
-  const axis = spline([-1.2, 13, -1], [0.2, 6, 0], [0, 0, 0], [0.4, -4.5, 0.2], [0.2, -7, 0.4]);
-  add(scene, loft(axis, (t) => 1.05 * Math.pow(Math.min(1, (1.001 - t) * 7), 0.5), (t) => 1.05 * Math.pow(Math.min(1, (1.001 - t) * 7), 0.5), 120, 36), skin);
-  const hairMat = mat({ color: '#fbf6e2', opacity: 0.6, rough: 0.25, coat: 0.6, rim: 0.5, rimColor: '#ffffff', wobble: 0.03 });
-  const merged = []; for (let i = 0; i < 250; i++) { const u = r.between(0.08, 0.8), c = axis.getPoint(u), a = r() * 6.283, n = V(Math.cos(a), r.around(0.25), Math.sin(a)), l = r.between(2.2, 4.8) * smooth(0.82, 0.6, u); merged.push([c.clone().addScaledVector(n, 0.95), c.clone().addScaledVector(n, 1 + l * 0.5).add(V(0, r.around(0.5), 0)), c.clone().addScaledVector(n, 1 + l).add(V(r.around(0.6), r.around(0.9), r.around(0.6)))]); }
-  merged.forEach((pts) => add(scene, new THREE.TubeGeometry(spline(...pts), 18, 0.05, 7), hairMat));
-  scene.add(instances(blob(1, 4, 0.22, 1.2, 4), mat({ color: '#ffffff', color2: '#c4aa84', freq: 2, bump: 0.4, mixSharp: 0.6, rough: 0.7, coat: 0.3 }), 150, (d) => { let x, z; do { x = r.around(13); z = r.between(-10, 5); } while (Math.hypot(x, z) < 3.8 || z > 1.5 && Math.abs(x) < 7); d.position.set(x, r.around(9), z); d.scale.setScalar(r.between(0.5, 1.4)); d.rotation.set(r() * 6, r() * 6, 0); return ['#cfae80', '#b9966a', '#dcc7a0'][Math.floor(r() * 3)]; }));
-  scene.add(motes({ count: 700, box: [18, 16, 14], size: 0.035, color: '#fff3c8', opacity: 0.5 }));
-  const microbes = instances(new THREE.CapsuleGeometry(0.05, 0.16, 5, 10), mat({ color: '#8fd06a', rough: 0.4, rim: 0.8, rimColor: '#e2ffc4' }), 700, (d) => { const [a, b, c] = merged[Math.floor(r() * merged.length)], q = r() < 0.5 ? a.clone().lerp(b, r()) : b.clone().lerp(c, r()); d.position.copy(q).add(V(r.around(0.12), r.around(0.12), r.around(0.12))); d.rotation.set(r() * 6, r() * 6, 0); }); scene.add(microbes);
+  rhizosphere(scene, r);
   const inward = (u, i) => V(Math.sin(i * 2.4) * mix(6.5, 1.3, u), Math.cos(i * 1.3) * 3.4, 1 + Math.abs(Math.cos(i * 2.4)) * mix(4.5, 0.9, u));
   const nitrate = stream(scene, 'NO3', 26, inward, { speed: 0.06, scale: 0.24, halo: '#6dff7a' }), ammonium = stream(scene, 'NH4', 10, inward, { speed: 0.07, scale: 0.24, halo: '#ffa63d', seed: 9 });
 
@@ -52,15 +70,25 @@ export function racine() {
   const traffic = [stream(gate, 'H', 8, line(-6, -5, 5), { speed: 0.12, scale: 0.75, halo: '#ffffff' }), stream(gate, 'NO3', 6, line(-1.8, 5.5, -5), { speed: 0.1, scale: 0.42, halo: '#6dff7a' }), stream(gate, 'H', 8, line(-1.3, 5.5, -5), { speed: 0.1, scale: 0.6, halo: '#ffffff', seed: 8 }), stream(gate, 'NH4', 5, line(2.6, 5.5, -5), { speed: 0.09, scale: 0.42, halo: '#ffa63d' }), stream(gate, 'H2O', 12, line(6.6, 5.5, -5, 1), { speed: 0.16, scale: 0.4, halo: '#58cfff' })];
 
   const cut = group(scene, 0, 0, 130), wallMat = (c, o = {}) => mat({ color: c, color2: new THREE.Color(c).multiplyScalar(0.72), freq: 3, bump: 0.5, rough: 0.4, coat: 0.4, rim: 0.5, rimColor: '#fbffe0', ...o });
-  const tubeCell = new THREE.CylinderGeometry(1, 1, 1, 22, 1, true); tubeCell.rotateX(Math.PI / 2);
-  const ringOf = (n, radius, size, color, depth = 2, o) => { const cap = new THREE.CircleGeometry(0.93, 22), place = (z) => (d, i) => { const a = i / n * 6.283 + radius; d.position.set(Math.cos(a) * radius, Math.sin(a) * radius, z); d.scale.set(size, size, depth); d.rotation.z = a; }; cut.add(instances(tubeCell, wallMat(color, { side: THREE.DoubleSide, ...o }), n, place(0)), instances(cap, wallMat(color, { opacity: 0.35, side: THREE.DoubleSide }), n, place(-0.3))); cut.add(instances(new THREE.SphereGeometry(0.2, 14, 10), wallMat('#c98fd0'), n, (d, i) => { const a = i / n * 6.283 + radius + 0.04; d.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0.1); d.scale.setScalar(size * 1.2); })); };
-  ringOf(44, 6.5, 0.46, '#e9e2b8'); ringOf(30, 5.35, 0.58, '#dfe3a4'); ringOf(23, 4.15, 0.58, '#cfdc90'); ringOf(24, 3.1, 0.4, '#e8b04a'); ringOf(20, 2.45, 0.33, '#d6e0a0');
-  const band = add(cut, new THREE.TorusGeometry(3.1, 0.09, 10, 120), mat({ color: '#d2542c', rough: 0.4, glow: '#a03010', glowPower: 0.8 }), 0, 0, 0.4);
-  [[7.1, -1], [2.9, -0.7]].forEach(([radius, z], i) => add(cut, new THREE.CircleGeometry(radius, 80), mat({ color: i ? '#5b6132' : '#4c5227', rough: 0.9 }), 0, 0, z));
-  const vessels = [[0, 0, 0.62], [1.15, 0, 0.42], [-0.6, 1, 0.42], [-0.6, -1, 0.42], [1.8, 0, 0.25], [-0.95, 1.6, 0.25], [-0.95, -1.6, 0.25]], vessel = wallMat('#e07d6a', { side: THREE.DoubleSide });
-  vessels.forEach(([x, y, s]) => add(cut, tubeCell, vessel, x, y, 0).scale.set(s, s, 2.6));
-  const packed = packCells(vessels, 2.12, r), sieve = ([x, y]) => Math.cos(3 * (Math.atan2(y, x) - 1.05)) > 0.25 && Math.hypot(x, y) > 1.05, filled = (z) => (d, i) => { const [x, y, s] = packed[i]; d.position.set(x, y, z); d.scale.set(s, s, 2); return sieve(packed[i]) ? '#7fb4e0' : '#d3dca0'; };
-  cut.add(instances(tubeCell, wallMat('#ffffff', { color2: '#c8cfa8', side: THREE.DoubleSide }), packed.length, filled(0)), instances(new THREE.CircleGeometry(0.93, 18), wallMat('#ffffff', { color2: '#a8b088', opacity: 0.5 }), packed.length, filled(0.45)));
+  const vessels = [[0, 0, 0.62], [1.15, 0, 0.42], [-0.6, 1, 0.42], [-0.6, -1, 0.42], [1.8, 0, 0.25], [-0.95, 1.6, 0.25], [-0.95, -1.6, 0.25]], packed = packCells(vessels, 2.12, r), sieve = ([x, y]) => Math.cos(3 * (Math.atan2(y, x) - 1.05)) > 0.25 && Math.hypot(x, y) > 1.05;
+  const ring = (n, radius, size, wander) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.283 + radius, q = radius + r.around(wander); return [Math.cos(a + r.around(wander / radius)) * q, Math.sin(a + r.around(wander / radius)) * q, size * r.between(1 - wander, 1 + wander)]; });
+  const cortex = [...ring(31, 5.4, 0.58, 0.16), ...ring(24, 4.2, 0.56, 0.12)], endodermis = ring(ENDODERMIS, 3.1, 0.4, 0), living = { rim: '#f3f0cf', inside: '#b9cc76', floor: '#a3c25c' };
+  const tissue = [
+    ...ring(46, 6.5, 0.44, 0.05).map((at) => ({ ...living, at, wall: 0.075, rim: '#fbf3d2', inside: '#e0d594', floor: '#cdbf74' })), ...cortex.map((at) => ({ ...living, at, wall: 0.06, crisp: 9 })),
+    ...endodermis.map((at) => ({ at, wall: 0.075, rim: '#ffe2a0', inside: '#e0ac50', floor: '#d69a44' })), ...ring(21, 2.45, 0.32, 0.05).map((at) => ({ ...living, at, wall: 0.04 })),
+    ...vessels.map((at) => ({ at, wall: 0.12, rim: '#ffd0b4', inside: '#d8765c', floor: '#2a0f0a', bottom: -1.6, crisp: 12 })), ...packed.map((at) => (sieve(at) ? { at, wall: 0.028, rim: '#dcecf2', inside: '#86b4c8', floor: '#4d7f98' } : { ...living, at, wall: 0.03 })),
+  ];
+  const outside = Array.from({ length: 46 }, (_, i) => { const a = (i / 46) * 6.283 + 6.5; return [Math.cos(a) * 7.4, Math.sin(a) * 7.4, 0.44]; });
+  add(cut, cellTissue(tissue, outside, 5), mat({ surface: 'cellulose', color: '#ffffff', vertexColors: true, rough: 0.85, coat: 0.35, side: THREE.DoubleSide, rim: 0.22, rimColor: '#fbffe0' }));
+  add(cut, new THREE.CircleGeometry(6.9, 80), mat({ color: '#20240f', rough: 0.9 }), 0, 0, -0.45);
+  const lamp = new THREE.PointLight('#fff6dc', 160, 26); lamp.position.set(-2, 3, 141); scene.add(lamp); // éclaire le fond des cellules, sans atteindre les autres zones
+  // Le cadre subérifié est pris dans les parois radiales, entre deux cellules voisines de l'endoderme.
+  const band = instances(new THREE.BoxGeometry(0.5, 0.13, 0.86), mat({ color: '#d2542c', rough: 0.4, glow: '#a03010', glowPower: 0.8 }), ENDODERMIS, (d, i) => { const a = ((i + 0.5) / ENDODERMIS) * 6.283 + 3.1; d.position.set(Math.cos(a) * 3.1, Math.sin(a) * 3.1, 0.64); d.rotation.z = a; }); cut.add(band);
+  const nuclei = [...cortex, ...endodermis]; cut.add(instances(blob(0.2, 3, 0.04, 6, 2), wallMat('#c98fd0', { rim: 0.3, rimColor: '#f4d6ff' }), nuclei.length, (d, i) => { const [x, y, size] = nuclei[i], a = i * 2.4; d.position.set(x + Math.cos(a) * size * 0.4, y + Math.sin(a) * size * 0.4, 0.14); d.scale.setScalar(size * 1.05); }));
+  const starch = cortex.flatMap(([x, y, size]) => Array.from({ length: 9 }, () => { const a = r() * 6.283, q = Math.sqrt(r()) * size * 0.68; return [x + Math.cos(a) * q, y + Math.sin(a) * q, r.between(0.6, 1.2)]; }));
+  cut.add(instances(new THREE.SphereGeometry(0.06, 14, 10).scale(1.25, 1, 0.8), mat({ color: '#fffdf0', rough: 0.25, coat: 0.6 }), starch.length, (d, i) => { const [x, y, s] = starch[i]; d.position.set(x, y, 0.04); d.rotation.z = i; d.scale.setScalar(s); }));
+  const pores = packed.filter(sieve).flatMap(([x, y, size]) => Array.from({ length: 7 }, (_, i) => [x + (i ? Math.cos(i * 1.047) * size * 0.4 : 0), y + (i ? Math.sin(i * 1.047) * size * 0.4 : 0), size]));
+  cut.add(instances(new THREE.CircleGeometry(0.13, 10), mat({ color: '#0f2530', rough: 0.9 }), pores.length, (d, i) => { const [x, y, size] = pores[i]; d.position.set(x, y, 0.012); d.scale.setScalar(size); }));
   cut.add(motes({ count: 400, box: [20, 16, 8], size: 0.03, color: '#fdffd6', opacity: 0.45 }));
   const paths = [0.35, 2.4, 4.5].map((a, k) => spline(...[8, 6.1, 4.8, 3.55, 3.1, 2.2, 1.1, 0.1].map((q, i) => V(Math.cos(a + Math.sin(i * 2 + k) * 0.07) * q, Math.sin(a + Math.sin(i * 2 + k) * 0.07) * q, i > 3 ? 0.6 : 1.15))));
   const journey = stream(cut, 'H2O', 24, (u, i) => paths[i % 3].getPoint(u), { speed: 0.06, scale: 0.24, halo: '#58cfff' });
@@ -85,15 +113,20 @@ export function racine() {
   };
 }
 
+/** Nombre de tours de chaque hélice de lignine. */
+const TURNS = 34;
 /** Vaisseau du xylème : ascension puis cohésion des molécules. */
 export function xyleme() {
-  const scene = stage({ top: '#b8c95a', mid: '#4a5a22', bottom: '#141a0a', fog: 0.035, noise: 0.5, key: '#fffbd6', keyPower: 3.4, rimLight: '#d8ff7a', rimPower: 2.2, ambient: 0.6, shadow: 0, exposure: 0.52, keyPos: [2, 12, 4] }), r = random(101);
-  const wall = mat({ color: '#c9b86a', color2: '#8f9a45', freq: 1.4, bump: 0.7, rough: 0.5, coat: 0.4, side: THREE.BackSide, rim: 0.25, rimColor: '#fbffb8', caustic: 0.3 });
-  const vessel = add(scene, new THREE.CylinderGeometry(3.4, 3.4, 90, 64, 90, true), wall);
-  const helix = (phase) => new THREE.CatmullRomCurve3(Array.from({ length: 700 }, (_, i) => { const u = i / 699, a = u * 6.283 * 34 + phase; return V(Math.cos(a) * 3.25, (u - 0.5) * 90, Math.sin(a) * 3.25); }));
-  const lignin = mat({ color: '#e8c77a', color2: '#b0823a', freq: 2, bump: 0.6, rough: 0.35, coat: 0.6, rim: 0.4, rimColor: '#fff3b8' });
-  [0, 3.14].forEach((a) => add(scene, new THREE.TubeGeometry(helix(a), 2600, 0.2, 10), lignin));
-  scene.add(instances(new THREE.TorusGeometry(0.22, 0.07, 8, 20), lignin, 520, (d, i) => { const a = i * 2.4, y = (i / 520 - 0.5) * 88; d.position.set(Math.cos(a) * 3.33, y, Math.sin(a) * 3.33); d.lookAt(0, y, 0); }));
+  const scene = stage({ top: '#b8c95a', mid: '#4a5a22', bottom: '#141a0a', fog: 0.035, noise: 0.5, key: '#fffbd6', keyPower: 3.4, rimLight: '#d8ff7a', rimPower: 2.2, ambient: 0.6, shadow: 0, exposure: 0.6, reach: 0.3, keyPos: [2, 12, 4] }), r = random(101);
+  const wall = mat({ surface: 'cellulose', color: '#dbe88e', color2: '#d9c99a', freq: 0.5, rough: 0.9, coat: 0.3, side: THREE.BackSide, rim: 0.2, rimColor: '#fbffb8', caustic: 0.25, glow: '#59661c', glowPower: 0.35 });
+  add(scene, tile(new THREE.CylinderGeometry(3.4, 3.4, 90, 128, 1, true), 'cellulose', 7, 30), wall);
+  const helix = (phase) => new THREE.CatmullRomCurve3(Array.from({ length: 700 }, (_, i) => { const u = i / 699, a = u * 6.283 * TURNS + phase; return V(Math.cos(a) * 3.25, (u - 0.5) * 90, Math.sin(a) * 3.25); }));
+  const lignin = mat({ surface: 'lignine', color: '#f0cf8c', rough: 0.9, coat: 0.5, rim: 0.25, rimColor: '#fff3b8', glow: '#a87a34', glowPower: 0.42 });
+  [0, 3.14].forEach((a) => add(scene, tile(new THREE.TubeGeometry(helix(a), 2600, 0.2, 14), 'lignine', 420, 1), lignin));
+  const pits = pitPlaces(90, 90 / TURNS, 0.31), onWall = ([a, y], d, q) => { d.position.set(Math.cos(a) * q, y, Math.sin(a) * q); d.lookAt(0, y, 0); };
+  scene.add(instances(borderedPit(), lignin, pits.length, (d, i) => onWall(pits[i], d, 3.38)), instances(new THREE.CircleGeometry(0.1, 20).scale(1, 0.78, 1), new THREE.MeshBasicMaterial({ color: '#141804' }), pits.length, (d, i) => onWall(pits[i], d, 3.36)));
+  // Bourrelets laissés par les cloisons disparues, là où deux cellules se raccordent.
+  [-27, -9, 9, 27].forEach((y) => { add(scene, tile(new THREE.TorusGeometry(3.36, 0.36, 20, 128), 'lignine', 1, 24), lignin, 0, y, 0).rotation.x = Math.PI / 2; });
   const up = motes({ count: 1500, box: [6, 60, 6], size: 0.04, color: '#e4fff4', speed: [0, 4, 0], swirl: 0.1, opacity: 0.6 }); scene.add(up);
   const ions = [['NO3', '#6dff7a', 14], ['K', '#c08bff', 7], ['Ca', '#5affa0', 6]].map(([n, h, c], k) => stream(scene, n, c, (u, i) => V(Math.sin(i * 2.4 + k) * 2.2, mix(-22, 22, u), Math.cos(i * 2.4 + k) * 2.2), { speed: 0.07, scale: 0.3, halo: h, seed: k + 2 }));
   const lattice = group(scene, 0, 0, 90), waters = [], spacing = 1.15;
@@ -102,7 +135,8 @@ export function xyleme() {
   waters.forEach((a, i) => waters.slice(i + 1).forEach((b) => { if (a.o.distanceTo(b.o) < 1.24 && degree.get(a) < 4 && degree.get(b) < 4) { links.push([a, b]); degree.set(a, degree.get(a) + 1); degree.set(b, degree.get(b) + 1); } }));
   const bond = instances(new THREE.CylinderGeometry(0.022, 0.022, 1, 6), new THREE.MeshBasicMaterial({ color: '#8fe6ff', transparent: true, opacity: 0.75 }), links.length, () => {}); lattice.add(bond);
   lattice.add(motes({ count: 500, box: [16, 18, 10], size: 0.03, color: '#efffc8', speed: [0, 1.2, 0], opacity: 0.5 }));
-  [-1, 1].forEach((s) => { const w = add(lattice, new THREE.CylinderGeometry(9, 9, 34, 60, 1, true, s > 0 ? 1.1 : -2.05, 0.95), mat({ color: '#d2bc66', color2: '#8f9a45', freq: 1, bump: 0.8, rough: 0.5, side: THREE.DoubleSide, rim: 0.3 }), s * -3.6, 0, 0); w.visible = true; });
+  const fibre = mat({ surface: 'lignine', color: '#dfe0a4', color2: '#b9c98a', freq: 0.6, rough: 0.9, coat: 0.3, rim: 0.3, rimColor: '#fbffc8' });
+  [-1, 1].forEach((s) => { const from = s > 0 ? 1.1 : -2.05; add(lattice, fibrilWall({ radius: 9, from, sweep: 0.95, height: 24, count: 84, seed: 3 + s }), fibre, s * -3.6, 0, 0); });
   const drop = heroDrop(0.36); scene.add(drop); const yAxis = V(0, 1, 0), dir = V(0, 0, 0);
   return {
     scene,

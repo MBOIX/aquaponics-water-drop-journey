@@ -30,7 +30,7 @@ export function tomato(height = 1.2, seed = 1, variety = TOMATOES[seed % TOMATOE
   add(g, new THREE.TubeGeometry(line, 30, r.between(0.009, 0.013), 7), mat({ color: '#5f9a48', rough: 0.7 }));
   const count = Math.round(height * r.between(9, 11.5)), reach = r.between(0.26, 0.34), turn = r() * 6;
   const leaves = Array.from({ length: count }, (_, k) => { const age = 1 - (k + r() * 0.6) / count; return { base: line.getPoint(0.99 - 0.88 * age), a: turn + k * 2.4 + r.around(0.4), lift: mix(0.75, -0.25, Math.min(1, age * 1.6)) + r.around(0.15), size: reach * mix(0.38, 1.1, Math.min(1, age * 2.6)) * r.between(0.85, 1.12), color: new THREE.Color('#2f6f2b').lerp(new THREE.Color('#6aa83c'), Math.max(0, 1 - age * 3)).offsetHSL(r.around(0.012), 0, r.around(0.03)) }; });
-  tomatoLeaves().forEach((geometry, k, all) => { const mine = leaves.filter((_, i) => i % all.length === k); g.add(instances(geometry, foliage({ rough: 0.62, coat: 0.08, wind: 0.6 }), mine.length, (d, i) => { const { base, a, lift, size, color } = mine[i]; d.position.copy(base); d.rotation.set(0, -a, lift); d.scale.setScalar(size); return color; })); });
+  tomatoLeaves().forEach((geometry, k, all) => { const mine = leaves.filter((_, i) => i % all.length === k); g.add(instances(geometry, foliage({ coat: 0.08, wind: 0.6 }), mine.length, (d, i) => { const { base, a, lift, size, color } = mine[i]; d.position.copy(base); d.rotation.set(0, -a, lift); d.scale.setScalar(size); return color; })); });
   g.add(trusses(line, height, r, variety)); return g;
 }
 

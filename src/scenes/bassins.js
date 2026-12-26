@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { waterSurface, WATER_LAYER, V, mat, stage, add, group, instances, random, tube, motes, heroDrop, lightShafts, blob, mix, smooth, stream, animateInstances } from '../kit.js';
 import { fish } from '../fish.js';
+import { DRAIN_END, TANK_LOOK, tankBottom } from './fond-de-cuve.js';
 
 const underwater = (o) => stage({ top: '#2fa19a', mid: '#0c4a50', bottom: '#041d24', fog: 0.055, noise: 0.5, key: '#e9fff2', keyPower: 3.4, keyPos: [2, 10, 3], rimLight: '#4fd6d0', rimPower: 1.4, ambient: 0.55, ...o });
 
@@ -10,36 +11,20 @@ function surface(radius, y, look) {
   s.position.y = y; s.layers.set(WATER_LAYER); s.renderOrder = -1; return s;
 }
 
-/** Rotation lente des fèces sur le fond : [angle, avancée vers le drain de 0 à 1] ; elles serrent leur spirale en approchant. */
-export function wasteDrift(t, [angle, start]) { const life = (start + t * 0.011) % 1; return { life, turn: angle + t * 0.07 + life * 2.4 }; }
-
 /** Places de la carpe, du carassin et de la tanche, de profil, le temps de la présentation. */
 const PARADE = [[0.1, 1.0], [0.35, -0.12], [0.75, -1.15]];
 
 /** Cuve : tronc de cône PE noir, drain SLO, injection tangentielle, trois espèces. */
 export function cuve() {
-  const scene = underwater({ rimLight: '#8fc4c8', rimPower: 0.7, ambient: 0.7 }), r = random(31);
-  add(scene, new THREE.CylinderGeometry(6.4, 5.9, 9, 96, 1, true), mat({ color: '#1d3a3c', color2: '#0d2224', freq: 0.8, bump: 0.35, rough: 0.7, side: THREE.BackSide, caustic: 1.1 }), 0, 0, 0);
-  const floor = add(scene, new THREE.CircleGeometry(5.95, 96), mat({ color: '#234345', color2: '#16302f', freq: 1.4, bump: 0.5, rough: 0.8, caustic: 1.6 }), 0, -4.4, 0); floor.rotation.x = -Math.PI / 2;
-  scene.add(surface(6.4, 3.6)); const shafts = lightShafts(12, 9, 4.6, '#c9fff1', 0.2); scene.add(shafts);
-  scene.add(motes({ count: 900, box: [12, 8, 12], size: 0.03, color: '#d8fff2', speed: [0.1, -0.03, 0.06], opacity: 0.5 }));
-
-  const pvc = mat({ color: '#8d9696', rough: 0.35, coat: 0.4, caustic: 0.5 }), dark = mat({ color: '#0b1112', rough: 0.9 });
-  const slo = group(scene);
-  add(slo, new THREE.CylinderGeometry(0.3, 0.3, 8.6, 40, 1, true), pvc, 0, 0.35, 0);
-  slo.add(instances(new THREE.BoxGeometry(0.42, 0.055, 0.08), dark, 40, (d, i) => { const a = (i % 8) / 8 * 6.283; d.position.set(Math.cos(a) * 0.285, -3.95 + Math.floor(i / 8) * 0.19, Math.sin(a) * 0.285); d.rotation.y = Math.PI / 2 - a; d.scale.set(0.42, 0.7, 0.35); }));
-  const tee = add(slo, new THREE.CylinderGeometry(0.29, 0.29, 6.4, 32), pvc, 3.2, 3.0, 0); tee.rotation.z = Math.PI / 2;
-  add(slo, new THREE.SphereGeometry(0.42, 24, 16), pvc, 0, 3.0, 0);
+  const scene = stage(TANK_LOOK), r = random(31), { tank, pvc, school, update: live } = tankBottom();
+  scene.add(tank, surface(6.4, 3.6));
+  const tee = add(scene, new THREE.CylinderGeometry(0.29, 0.29, 6.4, 32), pvc, 3.2, 3.0, 0); tee.rotation.z = Math.PI / 2;
+  add(scene, new THREE.SphereGeometry(0.42, 24, 16), pvc, 0, 3.0, 0);
   add(scene, tube([[4.6, 5, 3.4], [4.6, 2, 3.4], [4.6, 1.2, 3.4], [4.1, 1.0, 3.9]], 0.22, 40, 20), pvc);
 
-  const school = ['carpe', 'carassin', 'tanche', 'carpe', 'carassin', 'tanche', 'carassin'].map((k, i) => {
-    const f = fish(k, [3, 1.9, 2.4, 2.5, 1.6, 2.1, 1.7][i]); scene.add(f); return { f, a: i * 0.95, q: 2.2 + (i % 3) * 0.95, y: [-0.8, 0.6, -2.9, 1.3, -0.2, -2.3, 1.9][i], v: 0.13 + 0.02 * (i % 3) };
-  });
-  const waste = instances(blob(0.07, 2, 0.4, 2, 2), mat({ color: '#6d5230', color2: '#3f2e18', freq: 9, rough: 1, bump: 0.8 }), 170, () => {}); scene.add(waste);
-  const wasteSeeds = Array.from({ length: 170 }, () => [r() * 6.283, r(), r()]);
   const pellets = instances(new THREE.SphereGeometry(0.08, 14, 10), mat({ color: '#8a5a2a', rough: 0.9, bump: 0.8, freq: 12 }), 60, () => {}); scene.add(pellets);
   const pelletSeeds = Array.from({ length: 60 }, () => [r.around(1.6), r(), r.around(1.6)]);
-  const drop = heroDrop(0.15); scene.add(drop); const goal = V(0, 0, 0);
+  const drop = heroDrop(DRAIN_END.size); scene.add(drop); const goal = V(0, 0, 0);
   const swirlPath = (u) => { const a = 0.8 + u * 4.4, q = mix(4.6, 2.4, u); return V(Math.cos(a) * q, mix(1.6, 0.2, u), Math.sin(a) * q); };
 
   return {
@@ -48,7 +33,7 @@ export function cuve() {
       plongeon: { path: [[-1, 5.4, 5.6, 0.5, 2, 0], [-2.4, 1.6, 5.2, 0.6, 0.6, 0], [-4, 0.2, 3.9, 0.6, 0.2, 0.2]], fov: 52, aperture: 0.35 },
       poissons: { path: [[-2.0, 1.2, 5.1, -0.5, 0.95, 1.9], [-1.0, 0.1, 5.0, 0.1, -0.1, 1.9], [0.0, -0.9, 5.2, 0.5, -1.0, 1.9], [1.3, 0.0, 6.0, 0.5, -0.1, 1.9]], fov: 44, aperture: 0.3 },
       aliment: { path: [[-2.6, -0.4, 4.9, 0.4, 1.6, 1.4], [-1.2, 0.6, 5.2, 0.5, 1.0, 1.5], [1.6, 0.9, 5.0, 0.4, 0.6, 1.4]], fov: 42, aperture: 0.5 },
-      drain: { path: [[-3.2, -1.2, 4.2, 0, -2.4, 0], [-2.2, -3.0, 3.0, 0, -3.2, 0], [-0.9, -3.5, 1.9, 0, -3.5, 0]], fov: 44, aperture: 0.45 },
+      drain: { path: [[-3.2, -1.2, 4.2, 0, -2.4, 0], [-2.2, -3.0, 3.0, 0, -3.2, 0], [...DRAIN_END.eye, ...DRAIN_END.target]], fov: DRAIN_END.fov, aperture: DRAIN_END.aperture, bloom: DRAIN_END.bloom },
     },
     labels: {
       plongeon: [['Injection tangentielle', 'eau seule, met la cuve en rotation', V(4.2, 1.0, 3.8)]],
@@ -58,15 +43,15 @@ export function cuve() {
     },
     update({ t, p, w, id }) {
       const parade = w('poissons');
-      school.forEach(({ f, a, q, y, v }, i) => {
-        const th = a + t * v, bob = Math.sin(t * 0.4 + a) * 0.18, wide = i < 3 ? 1 : mix(1, 0.5, parade);
-        f.position.set(Math.cos(th) * q * wide, y + bob, Math.sin(th) * q * wide - (i < 3 ? 0 : 2.2 * parade)); f.rotation.set(0, -th, Math.sin(t * 0.5 + a) * 0.05);
-        if (i < 3) { f.position.lerp(goal.set(PARADE[i][0] - p * 0.35, PARADE[i][1] + bob * 0.35, 1.9), parade); f.rotation.y = mix(-(th % 6.2832), -1.45 + 0.12 * Math.sin(t * 0.3 + i), parade); }
+      live(t);
+      // Pour la présentation, trois poissons s'alignent de profil et les autres s'écartent vers le fond.
+      if (parade > 0.001) school.forEach(({ f, start, height, speed }, i) => {
+        if (i > 2) { const wide = mix(1, 0.5, parade); f.position.x *= wide; f.position.z = f.position.z * wide - 2.2 * parade; return; }
+        const [x, y] = PARADE[i], bob = f.position.y - height; f.position.lerp(goal.set(x - p * 0.35, y + bob * 0.35, 1.9), parade); f.rotation.y = mix(-((start + t * speed) % 6.2832), -1.45 + 0.12 * Math.sin(t * 0.3 + i), parade);
       });
-      animateInstances(waste, (d, i) => { const s = wasteSeeds[i][2], { life, turn } = wasteDrift(t, wasteSeeds[i]), rad = mix(5, 0.3, Math.pow(life, 0.7)); d.position.set(Math.cos(turn) * rad, -4.3 + s * 0.08 + 0.35 * smooth(0.96, 1, life), Math.sin(turn) * rad); d.rotation.set(i, turn, i * 2); d.scale.setScalar((0.35 + s * 0.6) * smooth(0, 0.08, life) * smooth(1, 0.985, life) + 0.001); });
       const feed = w('aliment'); pellets.visible = feed > 0.02;
       animateInstances(pellets, (d, i) => { const [x, q, z] = pelletSeeds[i], life = (q + t * 0.06) % 1; d.position.set(x + 0.4 + Math.sin(t + i) * 0.08, 3.5 - life * 6, z + 1.5); d.scale.setScalar(feed * smooth(1, 0.8, life) + 0.001); });
-      if (id === 'plongeon') goal.copy(p < 0.25 ? V(4.1, mix(5, 1, p / 0.25), 3.6) : swirlPath((p - 0.25) / 0.75)); else if (id === 'drain') goal.set(mix(-2.4, -0.3, smooth(0, 0.95, p)), mix(-2.2, -3.55, smooth(0, 0.7, p)), mix(1.6, 0.34, smooth(0, 0.95, p))); else goal.copy(V(-1.2 + p, 0.3 + Math.sin(t * 0.7) * 0.2, 2.9));
+      if (id === 'plongeon') goal.copy(p < 0.25 ? V(4.1, mix(5, 1, p / 0.25), 3.6) : swirlPath((p - 0.25) / 0.75)); else if (id === 'drain') goal.set(mix(-2.4, DRAIN_END.drop.x, smooth(0, 0.95, p)), mix(-2.2, DRAIN_END.drop.y, smooth(0, 0.7, p)), mix(1.6, DRAIN_END.drop.z, smooth(0, 0.95, p))); else goal.copy(V(-1.2 + p, 0.3 + Math.sin(t * 0.7) * 0.2, 2.9));
       drop.position.lerp(goal, 0.08); drop.tick(t);
     },
   };

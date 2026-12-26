@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { smooth, clamp01, bakeEnvironment, castShadows, TIME } from './kit.js';
+import { smooth, clamp01, bakeEnvironment, captureReflections, castShadows, TIME } from './kit.js';
+import { paintSurfaces } from './surfaces.js';
+import { applyLightField } from './lightfield.js';
 
 const SCENE_FADE = 0.55;
 const CAMERA_BLEND = 2.4;
@@ -21,6 +23,7 @@ export class Director {
     if (!this.sets[name]) {
       const set = this.builders[name](); set.weights = {};
       bakeEnvironment(this.cinema.renderer, set.scene); if (!set.scene.userData.still) castShadows(set.scene);
+      paintSurfaces(this.cinema.renderer); if (set.scene.userData.field) applyLightField(set.scene, set.scene.userData.field);
       this.sets[name] = set;
     }
     return this.sets[name];
@@ -33,9 +36,13 @@ export class Director {
     return start(shots[from.id], true).distanceTo(start(shots[to.id], false)) > 24;
   }
 
+  /** Un plan peut reprendre exactement la dernière image du précédent : si celui-ci est allé au bout, on enchaîne sans fondu. */
+  continues(from, to) { return this.finished === from.id && this.ready.has(to.scene) && this.set(to.scene).shots[to.id].continues === from.id; }
+
   /** Construit un décor et compile ses matériaux sans bloquer l'affichage. */
   async prepare(name) {
-    await this.cinema.compile(this.set(name).scene, this.camera);
+    const { scene } = this.set(name); await this.cinema.compile(scene, this.camera);
+    if (scene.userData.probe) captureReflections(this.cinema.renderer, scene);
     this.ready.add(name);
   }
 
@@ -64,11 +71,12 @@ export class Director {
     const { timeline } = this;
     if (this.shown !== timeline.index) {
       const sameScene = this.shown >= 0 && !this.needsCut(this.step, timeline.step);
-      if (!sameScene) this.veil = Math.min(1, this.veil + dt / SCENE_FADE);
-      if (sameScene || (this.veil >= 1 && this.ready.has(timeline.step.scene))) { this.show(timeline.index); timeline.elapsed = 0; }
+      if (this.shown >= 0 && this.continues(this.step, timeline.step)) { this.show(timeline.index); timeline.elapsed = 0; }
+      else if (!sameScene) this.veil = Math.min(1, this.veil + dt / SCENE_FADE);
+      if (this.shown !== timeline.index && (sameScene || (this.veil >= 1 && this.ready.has(timeline.step.scene)))) { this.show(timeline.index); timeline.elapsed = 0; }
     } else {
       this.veil = Math.max(0, this.veil - dt / SCENE_FADE);
-      timeline.tick(dt);
+      this.finished = timeline.progress > 0.98 && timeline.step.id; timeline.tick(dt);
     }
     this.animate(dt);
   }

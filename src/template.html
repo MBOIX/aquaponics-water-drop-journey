@@ -6,7 +6,7 @@
 <title>Le voyage d’une goutte d’eau</title>
 <style>/*STYLE*/</style>
 </head>
-<body>
+<body class="loading">
 <canvas id="view" aria-label="Cinématique 3D du voyage d’une goutte d’eau"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <header id="heading"><p id="chapter"></p><h1 id="title"></h1></header>
@@ -29,12 +29,18 @@
   <div>
     <h2>Le voyage d’une goutte d’eau</h2>
     <p>Une molécule d’eau traverse une serre aquaponique, de la branchie d’une carpe jusqu’aux nuages.</p>
-    <button id="start" disabled>Préparation des décors…</button>
+    <div id="loading">
+      <i aria-hidden="true"></i>
+      <div role="status"><strong>Chargement en cours…</strong><span id="stage">Démarrage du moteur 3D</span></div>
+      <b aria-hidden="true"></b>
+    </div>
+    <button id="start" disabled>Commencer le voyage</button>
     <dl>
       <dt>← →</dt><dd>sous-phase précédente ou suivante</dd>
       <dt>↑ ↓</dt><dd>chapitre précédent ou suivant</dd>
       <dt>Espace</dt><dd>lecture automatique ou manuelle</dd>
       <dt>S · M · F · H</dt><dd>science, son, plein écran, masquer l’interface</dd>
+      <dt>D</dt><dd>mesures techniques : fluidité, processeur, carte graphique</dd>
       <dt>Souris</dt><dd>glisser pour tourner, molette pour approcher</dd>
     </dl>
   </div>
@@ -47,7 +53,15 @@
     <button>Continuer quand même</button>
   </div>
 </section>
+<aside id="debug" aria-label="Mesures techniques" hidden><canvas width="360" height="54" aria-hidden="true"></canvas><dl></dl></aside>
 <p id="failure" hidden></p>
-<script>/*SCRIPT*/</script>
+<script>
+// Le moteur ne démarre qu'une fois l'écran de chargement affiché : son lancement bloque la page.
+{
+  let launched = false;
+  const launch = () => { if (launched) return; launched = true; /*SCRIPT*/ };
+  requestAnimationFrame(() => setTimeout(launch)); setTimeout(launch, 300);
+}
+</script>
 </body>
 </html>

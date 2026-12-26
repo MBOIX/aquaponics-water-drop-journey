@@ -13,9 +13,9 @@ float z(vec2 p){float q=texture2D(d,p).x;return near*far/(far-q*(far-near));}
 float coc(float v){return clamp(aperture*abs(v-focus)/v*(v<focus?.75:1.),0.,1.);}
 vec3 pick(vec2 p,out float ok){vec3 q=texture2D(c,p).rgb;ok=(q.r<1e4&&q.g<1e4&&q.b<1e4&&q.r>=0.&&q.g>=0.&&q.b>=0.)?1.:0.;return ok>.5?min(q,vec3(12.)):vec3(0.);}`;
 
-/** Occlusion de contact, en demi-résolution, déduite de la seule profondeur. Sortie : occlusion, distance. */
+/** Occlusion de contact, en demi-résolution, déduite de la seule profondeur, lue au centre des pixels : à leur frontière, l'arrondi dessinerait des rayures. Sortie : occlusion, distance. */
 const OCCLUSION = /* glsl */`varying vec2 u;${DEPTH}uniform mat4 unproject;uniform float reach,zoom,asp;uniform vec2 px;
-vec3 at(vec2 p){vec4 q=unproject*vec4(vec3(p,texture2D(d,p).x)*2.-1.,1.);return q.xyz/q.w;}
+vec3 at(vec2 p){p=(floor(p/px*2.)+.5)*px*.5;vec4 q=unproject*vec4(vec3(p,texture2D(d,p).x)*2.-1.,1.);return q.xyz/q.w;}
 void main(){vec3 o=at(u);float dist=-o.z;if(reach<=0.||dist>far*.9){gl_FragColor=vec4(1.,dist,0.,1.);return;}
 vec3 l=o-at(u-vec2(px.x,0.)),r=at(u+vec2(px.x,0.))-o,b=o-at(u-vec2(0.,px.y)),t=at(u+vec2(0.,px.y))-o;
 vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(b.z)<abs(t.z)?b:t));

@@ -15,8 +15,8 @@ function citation({ label, url }) {
 
 /** Interface : textes, frise, étiquettes ancrées dans la 3D et commandes. */
 export class Interface {
-  constructor(timeline, director, ambience) {
-    Object.assign(this, { timeline, director, ambience });
+  constructor(timeline, director, ambience, debug) {
+    Object.assign(this, { timeline, director, ambience, debug });
     this.el = Object.fromEntries(['labels', 'chapter', 'title', 'panel', 'science', 'equation', 'source', 'odometer', 'quote', 'track', 'count', 'auto', 'sound', 'panelToggle', 'intro', 'view', 'workshop', 'bar', 'hint'].map((id) => [id, byId(id)]));
     this.current = -1; this.panelOpen = true; this.point = new THREE.Vector3(); this.tags = []; this.started = false;
     this.buildTrack(); this.buildWorkshop(); this.bindControls(); this.syncButtons();
@@ -52,7 +52,7 @@ export class Interface {
     const t = this.timeline, press = (id, action) => { byId(id).onclick = (e) => { action(); this.syncButtons(); e.currentTarget.blur(); }; };
     press('previous', () => t.previous()); press('next', () => t.next()); press('auto', () => t.toggleAuto());
     press('panelToggle', () => this.togglePanel()); press('sound', () => this.ambience.toggle()); press('full', () => this.toggleFullscreen()); press('start', () => this.begin());
-    const keys = { ArrowRight: () => t.next(), ArrowLeft: () => t.previous(), ArrowDown: () => t.nextChapter(), ArrowUp: () => t.previousChapter(), ' ': () => t.toggleAuto(), s: () => this.togglePanel(), m: () => this.ambience.toggle(), f: () => this.toggleFullscreen(), h: () => document.body.classList.toggle('bare'), Home: () => t.goTo(0), End: () => t.goTo(t.steps.length - 1) };
+    const keys = { ArrowRight: () => t.next(), ArrowLeft: () => t.previous(), ArrowDown: () => t.nextChapter(), ArrowUp: () => t.previousChapter(), ' ': () => t.toggleAuto(), s: () => this.togglePanel(), m: () => this.ambience.toggle(), d: () => this.debug.toggle(), f: () => this.toggleFullscreen(), h: () => document.body.classList.toggle('bare'), Home: () => t.goTo(0), End: () => t.goTo(t.steps.length - 1) };
     addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (!this.started) { if (['Enter', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); this.begin(); } return; }
@@ -71,7 +71,7 @@ export class Interface {
     view.addEventListener('wheel', (e) => { e.preventDefault(); look.targetZoom = Math.max(0.55, Math.min(1.7, look.targetZoom * Math.exp(e.deltaY * 0.0008))); }, { passive: false });
   }
 
-  setReady() { this.isReady = true; const b = byId('start'); b.disabled = false; b.textContent = 'Commencer le voyage'; }
+  setReady() { this.isReady = true; document.body.classList.remove('loading'); byId('start').disabled = false; }
   begin() { if (this.started || !this.isReady) return; this.started = true; this.el.intro.classList.add('gone'); this.ambience.start(); this.timeline.goTo(this.timeline.index); }
   togglePanel() { this.panelOpen = !this.panelOpen; this.el.panel.classList.toggle('closed', !this.panelOpen); }
   toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surface } from './surfaces.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TIME = { value: 0 };
@@ -71,6 +72,7 @@ export function noise3(x, y, z) {
 /**
  * Matériau procédural universel : variation de couleur, relief, liseré de Fresnel (aspect
  * microscopie), ondulation, nervures, pores, peau plissée et caustiques, sans aucune texture externe.
+ * `surface` y ajoute une matière peinte (voir surfaces.js).
  */
 export function mat(o = {}) {
   const m = new THREE.MeshPhysicalMaterial({
@@ -79,6 +81,7 @@ export function mat(o = {}) {
     side: o.side ?? THREE.FrontSide, depthWrite: o.depthWrite ?? (o.opacity === undefined || o.opacity > 0.8),
     clearcoat: o.coat ?? 0, clearcoatRoughness: 0.25, emissive: o.glow ?? '#000000', emissiveIntensity: o.glowPower ?? 1,
     iridescence: o.irid ?? 0, vertexColors: o.vertexColors ?? false, envMapIntensity: o.env ?? 1, blending: o.blending ?? THREE.NormalBlending,
+    ...(o.surface && surface(o.surface)),
   });
   const flags = ['bump', 'rim', 'wobble', 'veins', 'caustic', 'color2', 'grain', 'wind', 'pores', 'hide']
     .filter((k) => o[k] !== undefined);
@@ -88,7 +91,7 @@ export function mat(o = {}) {
     uRimCol: { value: new THREE.Color(o.rimColor ?? '#ffffff') },
     uA: { value: new THREE.Vector4(o.freq ?? 2, o.bump ?? 0, o.rim ?? 0, o.rimPow ?? 2.5) },
     uB: { value: new THREE.Vector4(o.wobble ?? 0, o.wobbleFreq ?? 1, o.wobbleSpeed ?? 0.6, o.caustic ?? 0) },
-    uC: { value: new THREE.Vector4(0, 0, 0, o.wind ?? 0) },
+    uC: { value: new THREE.Vector4(o.causticSlant ?? 0.12, o.causticScale ?? 0.55, o.causticBase ?? 0, o.wind ?? 0) },
     uMixK: { value: o.mixSharp ?? 1 }, uPores: { value: o.pores ?? 0 }, uHide: { value: o.hide ?? 0 },
   };
   m.userData.uniforms = uniforms;
@@ -133,7 +136,12 @@ h=mix(h,vn(p*uA.x*9.),.1);
 return h;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 #ifdef F_COLOR2
-diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,smoothstep(.5-.45/uMixK,.5+.45/uMixK,fbm(vPo*uA.x*.55+11.)));
+float blend=smoothstep(.5-.45/uMixK,.5+.45/uMixK,fbm(vPo*uA.x*.55+11.));
+#ifdef USE_MAP
+diffuseColor.rgb*=mix(vec3(1.),uCol2,blend);
+#else
+diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,blend);
+#endif
 #endif
 #ifdef F_PORES
 diffuseColor.rgb*=1.-.62*min(1.,pit(vPo));
@@ -156,7 +164,7 @@ gr=normalMatrix*(gr/(e*uA.x));normal=normalize(normal-uA.y*(gr-dot(gr,normal)*no
 diffuseColor.a=clamp(diffuseColor.a+fr*.6*step(diffuseColor.a,.99),0.,1.);}
 #endif
 #ifdef F_CAUSTIC
-totalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.95)*caus(vWp.xz*.55+vWp.y*.12,uT)*uB.w;
+totalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.95)*caus(vWp.xz*uC.y+(vWp.y-uC.z)*uC.x,uT)*uB.w;
 #endif`);
   };
   m.customProgramCacheKey = () => flags.join('|');
@@ -246,6 +254,11 @@ export function instances(geometry, material, count, place) {
   mesh.frustumCulled = false;
   return mesh;
 }
+/** Les groupes d'instances immobiles hors du cadre ne sont plus dessinés ; `margin` couvre leur balancement au vent. */
+export function cullStill(scene, margin = 0.1) {
+  scene.traverse((o) => { if (!o.isInstancedMesh) return; o.computeBoundingSphere(); o.boundingSphere.radius += margin; o.frustumCulled = true; });
+}
+
 /** Repositionne un nuage d'instances image par image. */
 export function animateInstances(mesh, place) {
   const d = animateInstances.dummy ??= new THREE.Object3D();
@@ -490,7 +503,7 @@ export function stage({ top = '#0d3a44', mid = '#0a2a33', bottom = '#04141a', fo
   scene.fog = new THREE.FogExp2(mid, fog);
   const k = new THREE.DirectionalLight(key, keyPower); k.position.set(...keyPos); scene.add(k, k.target);
   if (shadow) {
-    k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.03 * Math.max(1, shadow / 22);
+    k.castShadow = true; k.shadow.mapSize.setScalar(still ? 4096 : 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.03 * Math.max(1, shadow / 22);
     k.position.setLength(Math.max(k.position.length(), shadow * 1.5));
     Object.assign(k.shadow.camera, { left: -shadow, right: shadow, top: shadow, bottom: -shadow, near: 0.5, far: Math.max(80, shadow * 3.2) }); k.shadow.radius = 3;
     k.shadow.autoUpdate = !still; k.shadow.needsUpdate = true;
@@ -499,6 +512,14 @@ export function stage({ top = '#0d3a44', mid = '#0a2a33', bottom = '#04141a', fo
   scene.add(new THREE.HemisphereLight(top, bottom, ambient * 2));
   scene.userData.envSpec = { top, mid, bottom, key, rimLight }; Object.assign(scene.userData, { exposure, reach, key: k, keyPos: V(...keyPos), still });
   return scene;
+}
+
+/** Remplace les reflets de studio par une photo à 360° du vrai décor, prise au point `probe` ; les objets transparents n'y figurent pas. */
+export function captureReflections(renderer, scene) {
+  const hidden = [], target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), eye = new THREE.CubeCamera(0.05, 200, target), pmrem = new THREE.PMREMGenerator(renderer);
+  scene.traverseVisible((o) => { if (o.material?.transparent) hidden.push(o); }); hidden.forEach((o) => { o.visible = false; });
+  eye.position.copy(scene.userData.probe); eye.update(renderer, scene); hidden.forEach((o) => { o.visible = true; });
+  scene.userData.studio.dispose(); scene.environment = pmrem.fromCubemap(target.texture).texture; pmrem.dispose(); target.dispose();
 }
 
 /** Carte d'environnement : dégradé du plateau et deux boîtes à lumière pour les reflets. */
@@ -512,7 +533,7 @@ export function bakeEnvironment(renderer, scene) {
   const box = (c, p, w, x, y, z) => { const b = add(s, new THREE.PlaneGeometry(w, w * 0.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(p), side: THREE.DoubleSide }), x, y, z); b.lookAt(0, 0, 0); };
   box(key, 7, 7, 6, 9, 5); box(rimLight, 4, 6, -9, 3, -7); box('#ffffff', 1.5, 5, 0, 12, -3);
   const pmrem = new THREE.PMREMGenerator(renderer), rt = pmrem.fromScene(s, 0.03);
-  pmrem.dispose(); scene.environment = rt.texture; scene.environmentIntensity = 0.55;
+  pmrem.dispose(); scene.environment = rt.texture; scene.environmentIntensity = 0.55; scene.userData.studio = rt;
 }
 
 /** Les objets opaques projettent et reçoivent des ombres ; un corps qui ondule n'en reçoit pas, son ombre propre serait décalée. */
