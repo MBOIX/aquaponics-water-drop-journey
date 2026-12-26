@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { castShadows, V, mat, stage, add, group, instances, random, motes, heroDrop, waterMaterial, WATER_LAYER, blob, mix, smooth, stream, molecule, noise3, loft, spline, glow, leafGeometry, NOISE, NOISE_MAP, TIME } from '../kit.js';
+import { castShadows, V, mat, stage, add, group, instances, random, motes, heroDrop, waterMaterial, WATER_LAYER, blob, mix, smooth, stream, molecule, noise3, glow, leafGeometry, NOISE, NOISE_MAP, TIME } from '../kit.js';
 import { treeGeometry } from '../plants.js';
+import { sauropod, sauropodGeometry } from '../sauropod.js';
 
 let puffTexture;
 function cloudTexture() {
@@ -81,27 +82,28 @@ export function ciel() {
   };
 }
 
-/** Crétacé : un sauropode vient boire au couchant. */
+/** Crétacé : un titanosaure vient boire, deux autres surveillent. */
 export function cretace() {
-  const scene = stage({ top: '#5a4a78', mid: '#f0a05c', bottom: '#3a2a2a', fog: 0.013, noise: 0.55, noiseScale: 2.2, key: '#ffb870', keyPower: 4.2, exposure: 0.62, keyPos: [7, 4.2, -7], sun: [5, 1.9, -14], sunColor: '#ffd08a', rimLight: '#ff9a5a', rimPower: 2.2, ambient: 0.9, shadow: 22, still: true, reach: 1.2 }), r = random(131);
+  const scene = stage({ top: '#5a4a78', mid: '#f0a05c', bottom: '#3a2a2a', fog: 0.0085, noise: 0.55, noiseScale: 2.2, key: '#ffb870', keyPower: 4.2, exposure: 0.62, keyPos: [11, 6.5, 2], sun: [5, 1.9, -14], sunColor: '#ffd08a', rimLight: '#ff9a5a', rimPower: 1.1, ambient: 1.3, shadow: 24, still: true, reach: 1.2 }), r = random(131);
   const ground = new THREE.PlaneGeometry(160, 120, 160, 120); ground.rotateX(-Math.PI / 2); const p0 = ground.attributes.position;
-  const shore = (x, z) => -1.4 + smooth(1.5, 9, -z + Math.sin(x * 0.22) * 2.2) * 2.2 + (noise3(x * 0.2, 1, z * 0.2) - 0.5) * 0.7 + smooth(26, 60, -z) * 9 * noise3(x * 0.05, 3, z * 0.05);
+  const cove = (x, z) => 1.5 * Math.exp(-(((x - 5) / 3.6) ** 2 + ((z + 2.8) / 2.6) ** 2)); // anse où l'animal vient boire
+  const shore = (x, z) => -1.4 - cove(x, z) + smooth(1.5, 9, -z + Math.sin(x * 0.22) * 2.2) * 2.2 + (noise3(x * 0.2, 1, z * 0.2) - 0.5) * 0.7 + smooth(26, 60, -z) * 9 * noise3(x * 0.05, 3, z * 0.05);
   for (let i = 0; i < p0.count; i++) p0.setY(i, shore(p0.getX(i), p0.getZ(i))); ground.computeVertexNormals(); add(scene, ground, mat({ color: '#6b5a34', color2: '#3f4a24', freq: 0.7, bump: 1, grain: 1, rough: 0.95 })).receiveShadow = true;
   const lake = add(scene, new THREE.PlaneGeometry(160, 90, 1, 1).rotateX(-Math.PI / 2), mat({ color: '#5a4650', opacity: 0.9, rough: 0.3, metal: 0.2, coat: 0.25, bump: 0.5, freq: 1.1, env: 1.5 }), 0, 0, 24); lake.position.y = 0;
-  const hide = mat({ color: '#7d6a50', color2: '#655640', freq: 1.4, bump: 0.6, grain: 1, rough: 0.8, rim: 0.35, rimColor: '#ffb870' });
-  const sauropod = (x, z, s, turn, drinking) => {
-    const g = group(scene, x, shore(x, z) + 0.1, z); g.scale.setScalar(s); g.rotation.y = turn;
-    const neck = drinking ? [[4.6, 3.6, 0], [6.4, 2.6, 0.1], [7.7, 0.9, 0.2], [8.4, -0.5, 0.3]] : [[4.4, 5.2, 0], [5.6, 7.2, 0.2], [6.5, 8.8, 0.4], [7.6, 9.1, 0.6]];
-    const line = spline([-10, 1.5, 0.8], [-7, 1.9, 0.4], [-4, 3.0, 0], [-1.6, 3.7, 0], [0.8, 3.8, 0], [2.8, 3.9, 0], ...neck), keys = [0.04, 0.16, 0.42, 1.15, 1.62, 1.3, 0.72, 0.48, 0.36, 0.3], thick = (t) => { const q = t * 9, i = Math.min(8, Math.floor(q)); return mix(keys[i], keys[i + 1], smooth(0, 1, q - i)); };
-    add(g, loft(line, (t) => thick(t) * 0.86, thick, 130, 28), hide); const [hx, hy, hz] = neck[3], head = add(g, blob(0.42, 4, 0.1, 1.2, 3), hide, hx + 0.25, hy - 0.05, hz); head.scale.set(1.5, 0.8, 0.8); head.rotation.z = drinking ? -0.9 : -0.1;
-    [[-1.9, 0.85], [-1.7, -0.85], [2.2, 0.75], [2.5, -0.75]].forEach(([a, b], k) => add(g, loft(spline([a, 3.2, b * 0.85], [a + (k % 2 ? 0.25 : -0.1), 1.6, b], [a + (k % 2 ? 0.1 : -0.15), -0.25, b]), (t) => mix(0.72, 0.36, smooth(0, 0.7, t)), (t) => mix(0.8, 0.38, smooth(0, 0.7, t)), 24, 18, V(1, 0, 0)), hide)); g.traverse((o) => { o.castShadow = true; }); return g;
+  const settle = (pose, x, z, size, turn, seed) => {
+    const base = shore(x, z), [c, s] = [Math.cos(turn), Math.sin(turn)], ground = (a, b) => (shore(x + (a * c + b * s) * size, z + (b * c - a * s) * size) - base) / size;
+    const g = sauropod(sauropodGeometry(pose, ground, -base / size, pose === 'alert' ? 1.7 : 1), seed, pose === 'alert' ? 1 : 0); g.position.set(x, base, z); g.scale.setScalar(size); g.rotation.y = turn; castShadows(g); scene.add(g); return g;
   };
-  sauropod(-2.6, -2.7, 0.82, -0.62, true); sauropod(9, -13, 0.8, -2.6, false); sauropod(-19, -18, 0.7, 0.4, false);
-  const frond = leafGeometry(1, 0.16, 0.35, 0.3), leaf = mat({ color: '#4f6b2c', color2: '#8a8a3a', freq: 4, rough: 0.7, side: THREE.DoubleSide, rim: 0.3, rimColor: '#ffc070', wind: 0.02 }), ferns = []; for (let i = 0; i < 170; i++) { const x = r.around(28), z = r.between(-24, -3) + Math.abs(x) * 0.12; if (Math.abs(x + 1) < 6 && z > -8) continue; ferns.push([x, z, r.between(0.6, 1.8), 0]); } for (let i = 0; i < 24; i++) { const s = i % 2 ? 1 : -1; ferns.push([s * r.between(9, 30), r.between(-28, -5), r.between(1.7, 2.8), r.between(4, 9)]); }
+  const drinker = settle('drinking', -4.4, -8.2, 0.95, -0.42, 1), herd = [drinker, settle('alert', 9, -24, 0.95, -2.75, 2), settle('alert', -25, -27, 0.95, -0.3, 3)];
+  const muzzle = drinker.localToWorld(drinker.muzzle.clone()), ripples = Array.from({ length: 5 }, () => add(scene, new THREE.TorusGeometry(1, 0.012, 6, 90).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, depthWrite: false }), muzzle.x, 0.02, muzzle.z));
+  const frond = leafGeometry(1, 0.16, 0.35, 0.3), leaf = mat({ color: '#4f6b2c', color2: '#8a8a3a', freq: 4, rough: 0.7, side: THREE.DoubleSide, rim: 0.3, rimColor: '#ffc070', wind: 0.02 }), ferns = []; for (let i = 0; i < 170; i++) { const x = r.around(28), z = r.between(-24, -3) + Math.abs(x) * 0.12; if (Math.abs(x + 2) < 8 && z > -11) continue; ferns.push([x, z, r.between(0.6, 1.8), 0]); } for (let i = 0; i < 24; i++) { const s = i % 2 ? 1 : -1; ferns.push([s * r.between(9, 30), r.between(-28, -5), r.between(1.7, 2.8), r.between(4, 9)]); }
   scene.add(instances(frond, leaf, ferns.length * 14, (d, i) => { const [x, z, s, h] = ferns[Math.floor(i / 14)], k = i % 14; d.position.set(x, shore(x, z) + h, z); d.rotation.set(0, k * 2.4, 0.75 - (k / 14) * 0.7); d.scale.setScalar(s * (h ? 1.5 : 1)); }));
   const trunks = ferns.filter((f) => f[3]); scene.add(instances(new THREE.CylinderGeometry(0.16, 0.3, 1, 12), mat({ color: '#4a3826', color2: '#2d2218', freq: 3, bump: 1.4, rough: 0.95 }), trunks.length, (d, i) => { const [x, z, , h] = trunks[i]; d.position.set(x, shore(x, z) + h / 2, z); d.scale.y = h; }));
   scene.add(motes({ count: 500, box: [40, 9, 26], size: 0.05, color: '#ffd79a', speed: [0.2, 0.05, 0], opacity: 0.6 })); const drop = heroDrop(0.24); scene.add(drop);
-  return { scene, shots: { dinosaure: { path: [[13, 2.4, 15, 0, 2.6, -4], [8, 1.5, 11, 0.6, 1.9, -2], [5.6, 0.9, 7, 2, 1.0, 0]], fov: 38, aperture: 0.25, bloom: 0.5, far: 260 } }, labels: { dinosaure: [['Sauropode', 'représentation libre', V(-1.4, 3.8, -2.6)]] }, update({ t, p }) { drop.position.set(mix(4.6, 3.1, p), 0.42 + Math.sin(t) * 0.06, mix(5.4, 2.4, p)); drop.tick(t); } };
+  return { scene, shots: { dinosaure: { path: [[9, 2.8, 14, 0.5, 3.7, -8], [6.4, 1.9, 8.5, 0.6, 2.9, -7], [4.6, 1.15, 2.6, 3.3, 1.25, -5]], fov: 40, aperture: 0.25, bloom: 0.5, far: 260 } }, labels: { dinosaure: [['Titanosaure', 'inspiré d’Alamosaurus, teintes imaginées', V(-3.4, 5, -8)]] }, update({ t, p }) {
+    herd.forEach((g) => g.tick(t)); ripples.forEach((ring, i) => { const u = (t * 0.22 + i / ripples.length) % 1; ring.scale.set(0.2 + u * 2.4, 1, 0.2 + u * 2.4); ring.material.opacity = 0.5 * (1 - u) ** 1.5; });
+    drop.position.set(mix(7, muzzle.x + 1.15, p), 0.42 + Math.sin(t) * 0.05, mix(3, muzzle.z + 0.7, p)); drop.tick(t);
+  } };
 }
 
 /** Glace : grotte bleue, puis réseau hexagonal. */

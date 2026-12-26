@@ -70,7 +70,7 @@ export function noise3(x, y, z) {
 
 /**
  * Matériau procédural universel : variation de couleur, relief, liseré de Fresnel (aspect
- * microscopie), ondulation, nervures, pores et caustiques, sans aucune texture externe.
+ * microscopie), ondulation, nervures, pores, peau plissée et caustiques, sans aucune texture externe.
  */
 export function mat(o = {}) {
   const m = new THREE.MeshPhysicalMaterial({
@@ -80,7 +80,7 @@ export function mat(o = {}) {
     clearcoat: o.coat ?? 0, clearcoatRoughness: 0.25, emissive: o.glow ?? '#000000', emissiveIntensity: o.glowPower ?? 1,
     iridescence: o.irid ?? 0, vertexColors: o.vertexColors ?? false, envMapIntensity: o.env ?? 1, blending: o.blending ?? THREE.NormalBlending,
   });
-  const flags = ['bump', 'rim', 'wobble', 'veins', 'caustic', 'color2', 'grain', 'wind', 'pores']
+  const flags = ['bump', 'rim', 'wobble', 'veins', 'caustic', 'color2', 'grain', 'wind', 'pores', 'hide']
     .filter((k) => o[k] !== undefined);
   const uniforms = {
     uT: TIME, uN: NOISE_MAP,
@@ -89,12 +89,12 @@ export function mat(o = {}) {
     uA: { value: new THREE.Vector4(o.freq ?? 2, o.bump ?? 0, o.rim ?? 0, o.rimPow ?? 2.5) },
     uB: { value: new THREE.Vector4(o.wobble ?? 0, o.wobbleFreq ?? 1, o.wobbleSpeed ?? 0.6, o.caustic ?? 0) },
     uC: { value: new THREE.Vector4(0, 0, 0, o.wind ?? 0) },
-    uMixK: { value: o.mixSharp ?? 1 }, uPores: { value: o.pores ?? 0 },
+    uMixK: { value: o.mixSharp ?? 1 }, uPores: { value: o.pores ?? 0 }, uHide: { value: o.hide ?? 0 },
   };
   m.userData.uniforms = uniforms;
   m.defines = { ...m.defines };
   flags.forEach((k) => { m.defines[`F_${k.toUpperCase()}`] = 1; });
-  const declarations = `uniform float uT,uMixK,uPores;uniform vec3 uCol2,uRimCol;uniform vec4 uA,uB,uC;varying vec3 vPo;varying vec3 vWp;varying vec2 vUvo;${NOISE}`;
+  const declarations = `uniform float uT,uMixK,uPores,uHide;uniform vec3 uCol2,uRimCol;uniform vec4 uA,uB,uC;varying vec3 vPo;varying vec3 vWp;varying vec2 vUvo;${NOISE}`;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
@@ -119,7 +119,11 @@ vWp=(modelMatrix*wp4).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform mat3 normalMatrix;\n${declarations}
 float pit(vec3 p){return smoothstep(.64,.76,vn(p*uPores))+.7*smoothstep(.66,.76,vn(p*uPores*2.3+5.));}
+float crease(vec3 p){return 1.-smoothstep(0.,.09,abs(vn(p*uHide)-.5))*smoothstep(0.,.08,abs(vn(p.zxy*uHide*1.9+3.)-.5));}
 float relief(vec3 p){float h=fbm(p*uA.x);
+#ifdef F_HIDE
+h-=crease(p)*.05;
+#endif
 #ifdef F_PORES
 h-=pit(p)*.13;
 #endif
@@ -133,6 +137,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,smoothstep(.5-.45/uMixK,.5+.45/uMixK
 #endif
 #ifdef F_PORES
 diffuseColor.rgb*=1.-.62*min(1.,pit(vPo));
+#endif
+#ifdef F_HIDE
+diffuseColor.rgb*=1.-.22*crease(vPo);
 #endif
 #ifdef F_VEINS
 float vy=vUvo.y*2.-1.;float vv=smoothstep(.05,.0,abs(vy))+.6*smoothstep(.12,.0,abs(fract(vUvo.x*8.-abs(vy)*2.2)-.5)*.5);
