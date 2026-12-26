@@ -10,7 +10,11 @@ try {
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('request', (r) => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
   const count = () => page.$eval('#count', (n) => n.textContent), title = () => page.$eval('#title', (n) => n.textContent), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const reaches = (n) => page.waitForFunction((n) => document.getElementById('count').textContent.startsWith(`${n} /`), { timeout: 15000 }, n);
-  const started = Date.now(); await page.goto(file); await page.waitForFunction("!document.getElementById('start').disabled", { timeout: 40000 }); console.log(`prêt en ${Date.now() - started} ms`);
+  const phone = await browser.newPage(); await phone.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await phone.goto(file); await wait(1500);
+  const invitation = () => phone.$eval('#handheld', (n) => !n.hidden && n.scrollWidth <= innerWidth), preparing = () => phone.$eval('#start', (n) => n.disabled);
+  assert.ok(await invitation()); assert.ok(await preparing()); await phone.tap('#handheld button'); assert.ok(!await invitation()); await phone.waitForFunction("!document.getElementById('start').disabled", { timeout: 40000 }); await phone.close(); console.log('invitation sur téléphone : correct');
+
+  const started = Date.now(); await page.goto(file); await page.waitForFunction("!document.getElementById('start').disabled", { timeout: 40000 }); assert.ok(await page.$eval('#handheld', (n) => n.hidden)); console.log(`prêt en ${Date.now() - started} ms`);
   await page.click('#start'); await wait(600);
 
   await page.keyboard.press('ArrowRight'); await reaches(2); await page.keyboard.press('ArrowRight'); await reaches(3);

@@ -6,10 +6,12 @@ import { CinemaRenderer } from './render.js';
 import { Director } from './director.js';
 import { Ambience } from './sound/ambience.js';
 import { Interface } from './ui.js';
+import { isHandheld, suggestComputer } from './device.js';
 
 const studio = new URLSearchParams(location.search).has('studio');
 
 async function launch() {
+  if (isHandheld(window)) await suggestComputer(document.getElementById('handheld'));
   const timeline = new Timeline(steps), camera = new THREE.PerspectiveCamera(40, 1, 0.08, 160);
   const cinema = new CinemaRenderer(document.getElementById('view'), camera, { keepBuffer: studio });
   const director = new Director(timeline, builders, cinema, camera), ui = new Interface(timeline, director, new Ambience());
