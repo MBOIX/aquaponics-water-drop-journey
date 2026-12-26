@@ -22,6 +22,10 @@
   <span id="count"></span>
   <p id="hint" aria-hidden="true" hidden><b></b><span></span></p>
   <button id="panelToggle" title="Panneau scientifique (S)">Science</button>
+  <div id="levelPicker">
+    <button id="level" aria-haspopup="true" aria-expanded="false" aria-controls="levels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 1.5 9.2 12 14.4l10.5-5.2z"/><path d="M5.8 11.6v4.6c1.6 1.8 3.7 2.7 6.2 2.7s4.6-.9 6.2-2.7v-4.6M21.6 9.8v6"/></svg></button>
+    <div id="levels" role="group" aria-label="Niveau des explications" hidden></div>
+  </div>
   <button id="sound" title="Son (M)">Son</button>
   <button id="full" title="Plein écran (F)">Plein écran</button>
 </nav>
@@ -29,6 +33,7 @@
   <div>
     <h2>Le voyage d’une goutte d’eau</h2>
     <p>Une molécule d’eau traverse une serre aquaponique, de la branchie d’une carpe jusqu’aux nuages.</p>
+    <fieldset id="levelChoice"><legend>Niveau des explications</legend></fieldset>
     <div id="loading">
       <i aria-hidden="true"></i>
       <div role="status"><strong>Chargement en cours…</strong><span id="stage">Démarrage du moteur 3D</span></div>
@@ -39,7 +44,7 @@
       <dt>← →</dt><dd>sous-phase précédente ou suivante</dd>
       <dt>↑ ↓</dt><dd>chapitre précédent ou suivant</dd>
       <dt>Espace</dt><dd>lecture automatique ou manuelle</dd>
-      <dt>S · M · F · H</dt><dd>science, son, plein écran, masquer l’interface</dd>
+      <dt>S · N · M · F · H</dt><dd>science, niveau, son, plein écran, masquer l’interface</dd>
       <dt>D</dt><dd>mesures techniques : fluidité, processeur, carte graphique</dd>
       <dt>Souris</dt><dd>glisser pour tourner, molette pour approcher</dd>
     </dl>

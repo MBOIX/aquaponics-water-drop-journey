@@ -1,0 +1,282 @@
+/**
+ * Niveau licence de biologie (3e année) : mécanismes moléculaires, cinétiques, ordres de grandeur et limites des modèles.
+ * Lecture manuelle : les textes peuvent dépasser le temps d'une étape, sans excéder 110 mots.
+ * `labels` remplace des étiquettes 3D, repérées par leur nom dans le décor.
+ */
+export const licence = {
+  ouverture: {
+    quote: 'Bonjour. H₂O, 18 g/mol, permittivité relative 80. Je dissous à peu près tout, y compris les silences gênants.',
+    science: '<p>Nous suivons une molécule d’eau dans une serre aquaponique de 24 m², un écosystème recirculé à trois compartiments : poissons, bactéries, plantes.</p><p>Son moment dipolaire et sa forte <b>permittivité relative</b> (≈ 80 à 20 °C) divisent d’autant l’attraction entre ions de charges opposées. L’énergie d’<b>hydratation</b> fait le reste : NH₄⁺, NO₃⁻ et K⁺ restent dissous et mobiles.</p><p>Cette même hydratation a un prix : pour franchir une bicouche lipidique, un ion doit perdre sa couronne d’eau. D’où les canaux et les transporteurs que nous allons croiser.</p>',
+    eq: 'F = q₁·q₂ / (4π·ε₀·εᵣ·r²), avec εᵣ ≈ 80',
+  },
+  circuit: {
+    quote: 'Huit réacteurs en boucle. Certains sont bien mélangés, d’autres pas. Moi, je le suis toujours.',
+    science: '<p>On peut lire ce circuit comme une suite de <b>réacteurs</b> : les cuves sont presque parfaitement agitées, les tuyaux proches de l’écoulement piston.</p><p>Le temps de séjour hydraulique τ = V/Q vaut ici environ 1 h dans les cuves (2 000 L à 2 000 L/h). À l’état stationnaire, la concentration en azote ammoniacal se fixe là où l’excrétion égale ce que la boucle retire.</p><p>Deux voies partent des filtres : le <b style="color:#6fe6ff">dissous</b> vers la nitrification, le <b style="color:#ffb35c">particulaire</b> vers la minéralisation.</p>',
+    eq: 'V·dC/dt = Q·(Cₑ − C) + production − consommation',
+    labels: { '1 · Cuves': ['1 · Cuves', '2 × 1 000 L, τ ≈ 1 h'], '4 · Biofiltres': ['4 · Biofiltres', 'nitrification en biofilm'], '6 · Sable iAVs': ['6 · Sable iAVs', '3 m², minéralisation'] },
+  },
+  plongeon: {
+    quote: 'Rotation quasi solide, couche limite, écoulement secondaire. Bref : le manège.',
+    science: '<p>Dans la masse d’eau en rotation, le gradient radial de pression équilibre l’accélération centripète. Ce gradient se transmet jusqu’au fond.</p><p>Mais dans la <b>couche limite</b> de fond, le frottement ralentit l’eau : v² chute, la pression l’emporte, et un <b>écoulement secondaire</b> converge vers le centre. Il remonte ensuite dans l’axe.</p><p>L’autonettoyage dépend donc de la vitesse de rotation, du rapport diamètre/profondeur et de la part du débit soutirée au fond. Trop vite, les poissons s’épuisent ; trop lentement, les solides sédimentent et relarguent leur azote.</p>',
+    eq: '∂p/∂r = ρ·v²/r (hors de la couche limite)',
+    labels: { 'Injection tangentielle': ['Injection tangentielle', 'apport de moment cinétique'] },
+  },
+  poissons: {
+    quote: 'Cyprinus carpio, Carassius carassius, Tinca tinca. Le deuxième fermente. Littéralement.',
+    science: '<p>Sans O₂, la glycolyse doit régénérer son NAD⁺. La plupart des vertébrés réduisent le pyruvate en lactate, au prix d’une acidose.</p><p>Le <b>carassin</b> reconvertit ce lactate en pyruvate, puis en éthanol. Dans son muscle, des sous-unités <b>dupliquées</b> de la pyruvate déshydrogénase libèrent de l’acétaldéhyde au lieu de l’acétyl-CoA ; l’alcool déshydrogénase le réduit en éthanol, qui diffuse par les branchies.</p><p>C’est un cas d’école de duplication suivie d’une <b>néofonctionnalisation</b>. Le coût : du carbone énergétique perdu, donc de fortes réserves de glycogène.</p>',
+    eq: 'acétaldéhyde + NADH + H⁺ → éthanol + NAD⁺',
+  },
+  aliment: {
+    quote: 'Il transamine, il désamine… et devinez qui hydrate le NH₄⁺.',
+    science: '<p>Les protéines contiennent en moyenne 16 % d’azote (facteur 6,25) : 32 % de protéines font 51 g de N par kg d’aliment. Le poisson n’en fixe qu’une minorité dans ses tissus.</p><p>Les aminotransférases collectent les groupes amine sur l’α-cétoglutarate. La <b>glutamate déshydrogénase</b>, mitochondriale, libère ensuite NH₄⁺ : c’est la transdésamination.</p><p>Les téléostéens sont surtout <b>ammoniotéliques</b>. Rejeter l’azote sans passer par l’urée leur épargne plusieurs liaisons phosphate par molécule, un luxe permis par le volume d’eau qui les entoure.</p>',
+    eq: 'glutamate + NAD⁺ + H₂O → α-cétoglutarate + NH₄⁺ + NADH + H⁺',
+  },
+  lamelles: {
+    quote: 'Une surface gigantesque, une barrière de quelques micromètres. Et des fuites d’ions. Rien n’est gratuit.',
+    science: '<p>L’eau contient environ trente fois moins d’O₂ que l’air, à volume égal, et elle est bien plus visqueuse. La branchie compense par une grande surface S et une barrière mince e.</p><p>Le flux dépend de la différence de <b>pression partielle</b> et de la constante de Krogh K, produit du coefficient de diffusion par la solubilité.</p><p>Revers : la même surface laisse fuir Na⁺ et Cl⁻ et entrer l’eau. C’est le <b>compromis osmorespiratoire</b>. Des ionocytes, riches en mitochondries, réabsorbent activement les ions.</p>',
+    eq: 'J = K · S · ΔP / e',
+    labels: { 'Lamelles secondaires': ['Lamelles secondaires', 'épithélium, cellules piliers, sang'] },
+  },
+  contrecourant: {
+    quote: 'Échange à contre-courant. Les ingénieurs l’ont breveté, les poissons ne disent rien.',
+    science: '<p>À co-courant, les pressions partielles convergent vers une valeur commune : à capacités de transport égales, l’extraction plafonne à 50 %. À <b>contre-courant</b>, le gradient subsiste sur toute la lamelle et le sang peut s’équilibrer avec l’eau <b>entrante</b>.</p><p>Le rendement réel dépend du rapport ventilation/perfusion et de l’affinité de l’hémoglobine, modulée par le pH (effets Bohr et Root).</p><p>L’azote ammoniacal emprunte la même surface, en sens opposé, sous l’effet du gradient de P(NH₃). Il représente l’essentiel de l’azote excrété.</p>',
+    eq: 'extraction maximale : co-courant 50 % · contre-courant → 100 %',
+    labels: { 'NH₃ sort': ['Efflux de NH₃', 'selon le gradient de P(NH₃)'], 'Hématies': ['Hématies', 'perfusion à contre-courant'] },
+  },
+  rhesus: {
+    quote: 'Rhcg, face apicale. Il se présente un NH₄⁺, il sort un NH₃. C’est après que je m’en mêle.',
+    science: '<p>NH₃ diffuse mal dans des membranes apicales peu fluides. Les <b>glycoprotéines Rh</b> forment des trimères à pores hydrophobes. Selon le modèle dominant, NH₄⁺ y est déprotoné et NH₃ traverse.</p><p>Rhag équipe les hématies, Rhbg la face basolatérale, <b>Rhcg</b> la face apicale. En eau douce, Rhcg fonctionnerait couplée à une H⁺-ATPase et à un échangeur Na⁺/H⁺ : l’excrétion d’azote aiderait ainsi l’absorption de Na⁺.</p><p>L’hydratation du CO₂ et l’export de H⁺ acidifient la couche limite, où NH₃ est <b>piégé</b> en NH₄⁺. Tamponner l’eau supprime cet avantage.</p>',
+    eq: 'NH₃ + H⁺ → NH₄⁺ (couche limite) → P(NH₃) reste basse',
+    labels: { 'Glycoprotéine Rhésus': ['Rhcg', 'trimère, pore hydrophobe à NH₃'], 'Sortie de H⁺': ['H⁺-ATPase et NHE', 'acidifient la couche limite'] },
+  },
+  tan: {
+    quote: 'Un pKa, un proton, et tout bascule. Entre deux crises, je fais la navette : H₃O⁺, puis de nouveau moi.',
+    science: '<p>Le pKa dépend de la température : 9,40 à 20 °C, 9,25 à 25 °C. À pH donné, une eau plus chaude contient donc une plus grande <b>fraction de NH₃</b>.</p><p>Quand le TAN de l’eau monte, le gradient de P(NH₃) s’annule, puis s’inverse. Dans le plasma, NH₄⁺ se substitue à K⁺ et dépolarise les neurones ; le cerveau se défend en synthétisant de la <b>glutamine</b>, au prix d’un ATP par NH₄⁺ fixé.</p><p>La protonation est quasi instantanée devant le transport : on peut traiter le couple comme étant toujours à l’équilibre.</p>',
+    eq: 'f(NH₃) = 1 / (1 + 10^(pKa − pH)), pKa = 0,090 + 2 730/T',
+    labels: { 'NH₄⁺': ['NH₄⁺', '99,6 % à pH 7 et 20 °C'], 'NH₃': ['NH₃', 'neutre, franchit les membranes'] },
+  },
+  drain: {
+    quote: 'Bernoulli propose, les pertes de charge disposent. Je descends quand même.',
+    science: '<p>Le <b>SLO</b> (<i>Solids Lifting Outlet</i>) soutire l’eau du fond, chargée par l’écoulement secondaire, et la rejette à une cote fixe : il règle aussi le niveau de la cuve.</p><p>La vitesse de Torricelli est un <b>maximum</b>. En réalité, la différence de niveau est dissipée par le frottement et par les singularités : fentes, coudes, sortie.</p><p>Règle pratique : garder une vitesse suffisante pour le transport des solides sans les cisailler. Une fèce fragmentée libère plus vite son azote et son phosphore dissous.</p>',
+    eq: 'Δh = (f·L/D + ΣK) · v² / 2g',
+  },
+  conduite: {
+    quote: 'Vitesse lumière ! Bon… Re ≈ 11 500. Pour de l’hyperespace, c’est modeste.',
+    science: '<p>Pour 1 500 L/h dans 46 mm de diamètre intérieur, soit 25 cm/s, Re ≈ 11 500 : l’écoulement est <b>turbulent</b>. Le profil moyen est aplati, et le mélange radial, rapide.</p><p>Contre la paroi subsiste une <b>sous-couche visqueuse</b> d’environ 0,3 mm, où le transport redevient diffusif. C’est là que s’installe le biofilm des tuyaux : il consomme O₂ et augmente la rugosité.</p><p>La perte de charge régulière reste faible, environ 2 mm d’eau par mètre. Ce sont les coudes et les dépôts qui coûtent.</p>',
+    eq: 'Re = v·D/ν ; f ≈ 0,316 · Re^(−1/4) ≈ 0,03',
+  },
+  entree: {
+    quote: 'Conservation du débit : je m’étale, donc je ralentis. C’est aussi ma philosophie du dimanche.',
+    science: '<p>Par conservation du débit, la vitesse radiale décroît en <b>1/r</b> : les particules rencontrent un courant de plus en plus faible en s’éloignant du centre.</p><p>Le critère de dimensionnement est la <b>charge superficielle</b> Q/A, homogène à une vitesse. Une particule est retenue si elle tombe plus vite que l’eau ne monte vers le déversoir. La profondeur n’intervient pas dans le cas idéal.</p><p>En pratique, turbulence résiduelle et courts-circuits hydrauliques abaissent le rendement, d’où le cylindre qui dissipe la quantité de mouvement.</p>',
+    eq: 'v(r) = Q / (2π·r·h) ; capture si v(chute) > Q/A',
+  },
+  stokes: {
+    quote: 'Nombre de Reynolds particulaire inférieur à 1 : ici, la viscosité fait la loi. Stokes a juste signé.',
+    science: '<p>La formule de <b>Stokes</b> suppose une sphère lisse, isolée, et un régime rampant (Reynolds particulaire inférieur à 1). Une particule de 100 µm, plus dense que l’eau de 50 kg/m³, tombe d’environ 1 m par heure.</p><p>Une fèce entière sort de ce cadre : trop grosse, irrégulière et poreuse. Il faut un coefficient de traînée empirique, et l’exposant 2 sur le diamètre diminue.</p><p>Les fines, sous quelques dizaines de micromètres, échappent à la décantation. Elles s’accumulent dans l’eau recirculée, irritent les branchies et nourrissent les <b>hétérotrophes</b>.</p>',
+    eq: 'v = g·(ρₚ − ρₑ)·d² / 18μ, valable si v·d/ν < 1',
+  },
+  bifurcation: {
+    quote: 'Dissous à gauche, particulaire à droite. On trie avant de respirer.',
+    science: '<p>La séparation est physique, mais elle fixe la <b>biochimie</b> d’aval. L’azote excrété est surtout dissous (NH₄⁺) ; le phosphore part en grande partie avec les particules.</p><p>Retirer la matière organique avant le biofiltre protège les nitrifiantes : si le rapport C/N de l’eau monte, les <b>hétérotrophes</b>, bien plus rapides, les recouvrent et captent l’O₂.</p><p>Côté boues, la même matière organique devient la ressource : c’est elle que les hétérotrophes du sable vont minéraliser.</p>',
+    eq: 'C/N élevé → hétérotrophes · C/N faible → nitrifiantes',
+  },
+  billes: {
+    quote: 'Trois cents mètres carrés par mètre cube. Le loyer est au flux de substrat.',
+    science: '<p>La surface spécifique (≈ 300 m²/m³) ne donne qu’un potentiel. Le taux réel se rapporte à la surface <b>mouillée et colonisée</b>, en grammes d’azote par m² et par jour.</p><p>À forte concentration, la nitrification est saturée ; aux faibles concentrations d’un élevage, elle devient proportionnelle au substrat, et souvent limitée par le <b>transfert</b> à travers la couche limite.</p><p>La fixation découple l’âge des bactéries du temps de séjour de l’eau : des cellules qui se divisent en un jour persistent dans un bac traversé en moins d’une heure.</p>',
+    eq: 'r = rₘₐₓ · [N] / (Kₛ + [N])',
+    labels: { 'Argile expansée': ['Argile expansée', 'support : ≈ 300 m²/m³'] },
+  },
+  biofilm: {
+    quote: 'Une ville où l’oxygène s’arrête au troisième étage. Mieux vaut bien choisir son palier.',
+    science: '<p>À l’état stationnaire, diffusion et consommation se compensent. Pour une cinétique d’ordre zéro, O₂ pénètre sur une <b>profondeur</b> qui varie comme la racine de sa concentration : souvent une centaine de micromètres.</p><p>L’oxydation complète demande 4,57 g d’O₂ par gramme d’azote : dans l’eau d’élevage, c’est tantôt O₂, tantôt NH₄⁺ qui limite. Sous la zone oxique, une <b>dénitrification</b> peut s’installer.</p><p>La matrice d’EPS (polysaccharides, protéines, ADN extracellulaire) retient l’eau et maintient les partenaires à quelques micromètres l’un de l’autre.</p>',
+    eq: 'D·∂²C/∂z² = k₀ ⇒ profondeur = √(2·D·C₀ / k₀)',
+    labels: { 'Nitrosomonas': ['Nitrosomonas', 'AOB : NH₃ → NO₂⁻'], 'Nitrospira': ['Nitrospira', 'NOB : NO₂⁻ → NO₃⁻'], 'Matrice EPS': ['Matrice EPS', 'polysaccharides, protéines, ADNe'] },
+  },
+  cellule: {
+    quote: 'Nitrosomonas : elle mange de l’ammoniac et fabrique sa propre viande. Avec un budget serré.',
+    science: '<p>Oxyder NH₃ en nitrite libère environ 275 kJ/mol, mais à un potentiel redox <b>trop élevé</b> pour réduire NAD⁺ directement.</p><p>La cellule doit donc pratiquer un <b>transport inverse d’électrons</b> : elle dépense sa force proton-motrice pour remonter des électrons jusqu’au NADH. Celui-ci alimente ensuite le cycle de Calvin, lui-même coûteux.</p><p>D’où un rendement très faible et une division en 12 à 32 h. Conséquence pratique : un biofiltre neuf met plusieurs semaines à mûrir, et un choc se paie longtemps.</p>',
+    eq: 'NH₄⁺ + 1,5 O₂ → NO₂⁻ + 2 H⁺ + H₂O, ΔG°′ ≈ −275 kJ/mol',
+    labels: { 'Membranes internes': ['Membranes intracytoplasmiques', 'AMO et chaîne respiratoire'] },
+  },
+  amo: {
+    quote: 'Une mono-oxygénase à cuivre, membranaire, instable. Les biochimistes l’adorent. De loin, eux aussi.',
+    science: '<p>L’<b>AMO</b>, codée par l’opéron <i>amoCAB</i>, est parente de la méthane mono-oxygénase particulaire : elle oxyde d’ailleurs aussi le méthane et d’autres petites molécules.</p><p>Elle active O₂, insère un atome dans NH₃ et réduit l’autre en H₂O. Les deux électrons nécessaires viendraient du pool de <b>quinols</b>, réalimenté par l’étape suivante.</p><p>Son substrat est NH₃ : à pH acide, il se raréfie et l’activité s’effondre. Les chélateurs du cuivre, comme l’allylthiourée, l’inhibent. L’enzyme purifiée perd son activité, et son site actif reste discuté.</p>',
+    eq: 'NH₃ + O₂ + 2 H⁺ + 2 e⁻ → NH₂OH + H₂O',
+  },
+  hao: {
+    quote: 'Vingt-quatre hèmes. Oui, vingt-quatre. Et il en ressort surtout du monoxyde d’azote.',
+    science: '<p>L’<b>HAO</b> est un trimère périplasmique portant 24 hèmes, dont l’hème catalytique P460. Longtemps, on lui a attribué l’oxydation complète de NH₂OH en nitrite.</p><p>En 2017, Caranto et Lancaster montrent qu’elle s’arrête à <b>NO</b>, en cédant trois électrons. L’oxydation de NO en nitrite serait assurée par un autre acteur, encore débattu. NO et N₂O peuvent s’échapper : la nitrification est une source de gaz à effet de serre.</p><p>Au total, 4 e⁻ sortent : 2 retournent à l’AMO, 2 vont vers l’oxydase et le transport inverse.</p>',
+    eq: 'NH₂OH → NO + 3 H⁺ + 3 e⁻, puis NO + H₂O → NO₂⁻ + 2 H⁺ + e⁻',
+    labels: { 'HAO': ['HAO', 'trimère à 24 hèmes, site P460'], 'Électrons': ['Électrons', 'par des cytochromes c'], 'Oxydase terminale': ['Oxydase terminale', 'O₂ + 4 H⁺ + 4 e⁻ → 2 H₂O'] },
+  },
+  nxr: {
+    quote: 'L’oxygène du nitrate, c’est le mien. Enfin, celui d’une collègue. Le marquage isotopique est formel.',
+    science: '<p>La <b>NXR</b> est une enzyme à molybdène. Le marquage au ¹⁸O l’a établi dès 1965 : l’atome ajouté vient de l’eau, O₂ n’étant que l’accepteur final d’électrons.</p><p>Le couple NO₃⁻/NO₂⁻ (E°′ ≈ +0,42 V) laisse peu d’énergie : environ 74 kJ/mol, d’où de très faibles rendements.</p><p>Chez <b><i>Nitrospira</i></b>, le site actif est tourné vers le périplasme, et les protons libérés y renforcent le gradient. Chez <i>Nitrobacter</i>, il est cytoplasmique. <i>Nitrospira</i> fixe le CO₂ par le <b>cycle de Krebs inverse</b>, plus économe, et domine quand le nitrite est rare.</p>',
+    eq: 'NO₂⁻ + H₂O → NO₃⁻ + 2 H⁺ + 2 e⁻, ΔG°′ ≈ −74 kJ/mol avec O₂',
+    refs: ['aleem', 'lucker', 'bartelme'],
+    labels: { 'NXR': ['NXR', 'enzyme à Mo, côté périplasme'] },
+  },
+  bilan: {
+    quote: 'Huit électrons, deux protons, zéro azote perdu. La comptabilité est bonne.',
+    science: '<p>De −3 à +5, l’azote cède 8 électrons. Sans biomasse, il faut 4,57 g d’O₂ et 7,14 g d’alcalinité (en CaCO₃) par gramme d’azote.</p><p>En comptant l’azote et le carbone <b>assimilés</b> par les cellules, on trouve 4,18 g d’O₂, 7,05 g d’alcalinité et seulement 0,20 g de biomasse : la signature de lithotrophes au faible rendement.</p><p>Les protons consomment HCO₃⁻. Sous pH 6,5 environ, NH₃ se raréfie et la nitrification ralentit : la baisse du pH <b>freine</b> le processus qui la cause. On compense avec KHCO₃ ou Ca(OH)₂.</p>',
+    eq: 'NH₄⁺ + 2 O₂ + 2 HCO₃⁻ → NO₃⁻ + 2 CO₂ + 3 H₂O',
+  },
+  comammox: {
+    quote: 'La division du travail, elle n’y croit pas. Un seul génome, tout le métier.',
+    science: '<p>Pourquoi deux guildes, si une seule cellule peut tout faire ? La théorie cinétique avait prédit la réponse : une voie courte favorise la <b>vitesse</b>, une voie complète favorise le <b>rendement</b>.</p><p><i>Nitrospira inopinata</i> confirme : lente, mais d’une très forte affinité pour l’ammoniac et d’un meilleur rendement de croissance que les nitrifiantes classiques. C’est un profil <b>oligotrophe</b>.</p><p>Elle est donc attendue là où le substrat est rare, comme dans un biofilm mûr. En élevage recirculé, on l’a trouvée aux côtés d’<b>archées</b> nitrifiantes, bien plus abondantes que <i>Nitrosomonas</i>.</p>',
+    eq: 'NH₃ + 2 O₂ → NO₃⁻ + H⁺ + H₂O, dans une seule cellule',
+    refs: ['daims', 'vanKessel', 'kits', 'bartelme'],
+    labels: { 'Comammox': ['Comammox', 'amoA, hao et nxrA réunis'] },
+  },
+  maree: {
+    quote: 'Capillarité, drainage, réoxygénation. Une marée, avec un cahier des charges.',
+    science: '<p>À l’inondation, l’eau chasse l’air ; au drainage, elle l’aspire. O₂ diffusant environ 10⁴ fois plus vite dans l’air, l’aération dépend des <b>macropores</b> vidés.</p><p>Les pores fins, eux, restent pleins : la loi de Jurin donne 15 cm de remontée capillaire pour un rayon de 0,1 mm. La <b>granulométrie</b> règle donc le compromis entre eau disponible et air.</p><p>Au cœur des agrégats persistent des microsites anoxiques, où NO₃⁻ peut être dénitrifié. La fréquence des cycles pilote ce potentiel redox.</p>',
+    eq: 'h = 2γ·cosθ / (ρ·g·r)',
+    labels: { 'Front d’eau': ['Front d’imbibition', '≈ 150 L par cycle'], 'Pore': ['Macropore', 'convection d’air au drainage'] },
+  },
+  jungle: {
+    quote: 'Bactéries en entrée, protozoaires en plat, ammonium au dessert. Je sers.',
+    science: '<p>Les bactéries <b>immobilisent</b> l’azote dans leur biomasse. Sans prédateurs, il y resterait. Les protozoaires et les nématodes, en les broutant, en respirent le carbone et excrètent l’azote en excès : c’est la <b>boucle microbienne</b>.</p><p>La prédation maintient aussi les bactéries en croissance active et modifie leur communauté, avec des effets sur l’architecture des racines.</p><p>Les hyphes exploitent une autre niche : ils traversent les pores vides et transportent carbone et nutriments là où une bactérie, dépendante du film d’eau, reste bloquée.</p>',
+    eq: 'N bactérien ingéré = N du prédateur + NH₄⁺ excrété',
+    labels: { 'Hyphes': ['Hyphes', 'franchissent les pores drainés'] },
+  },
+  mineralisation: {
+    quote: 'Dépolymériser, c’est l’étape limitante. Après, tout le monde se sert.',
+    science: '<p>L’étape limitante est souvent la <b>dépolymérisation</b> par les enzymes extracellulaires, un bien public exposé aux tricheurs. Les monomères azotés sont ensuite disputés entre microbes et racines.</p><p>Minéralisation ou immobilisation ? Avec une biomasse à C/N ≈ 8 et une efficacité d’usage du carbone d’environ 0,4, le seuil se situe vers <b>C/N ≈ 20</b>. En dessous, l’azote excédentaire sort sous forme de NH₄⁺.</p><p>Les boues d’élevage sont sous ce seuil : elles minéralisent d’emblée. Un paillis de paille ferait l’inverse.</p>',
+    eq: 'C/N seuil = C/N(microbes) / efficacité ≈ 8 / 0,4 = 20',
+    labels: { 'Exoenzymes': ['Exoenzymes', 'protéases, chitinases, phosphatases'] },
+  },
+  elements: {
+    quote: 'Le phosphate précipite, le potassium file. Deux ions, deux caractères.',
+    science: '<p>Le phosphore organique est libéré par des <b>phosphatases</b> et des phytases. Sa disponibilité dépend ensuite du pH : au-dessus de 7, il précipite avec Ca²⁺ ; en milieu acide, il s’adsorbe sur les oxydes de fer et d’aluminium.</p><p>En aérobiose, l’acidification due à la nitrification et à la respiration le <b>remobilise</b> : P soluble multiplié par 3,2 en trois semaines, mesuré en réacteur.</p><p>K⁺ n’est jamais incorporé de façon covalente. Il reste dissous, peu présent dans les boues, et peu dans l’aliment, car le poisson en a peu besoin : il faut le compléter.</p>',
+    eq: 'H₂PO₄⁻ ⇌ HPO₄²⁻ + H⁺, pKa ≈ 7,2',
+    labels: { 'Potassium': ['K⁺', 'jamais lié de façon covalente'] },
+  },
+  seaux: {
+    quote: 'pH 6,8 : personne n’est content, tout le monde vit. On appelle ça un compromis.',
+    science: '<p>Le pH commande la <b>spéciation</b> des nutriments. La concentration de Fe³⁺ libre chute d’un facteur 1 000 par unité de pH : vers 7, la plante dépend de chélates ou de sa propre stratégie d’acquisition (réductase, ou phytosidérophores chez les graminées).</p><p>À l’inverse, l’AMO demande NH₃, favorisé par un pH plus élevé. Le système se cale à <b>6,5-7,0</b>, optimum de personne.</p><p>L’eau circulant sans cesse, une solution diluée suffit : c’est le <b>flux</b> au contact de la racine qui nourrit, plus que la concentration.</p>',
+    eq: '[Fe³⁺] ∝ 10^(−3·pH)',
+    labels: { 'Transpiration': ['Transpiration', 'flux de masse vers les racines'] },
+  },
+  rhizosphere: {
+    quote: 'Croissance apicale, exsudats, signalisation. Et on ose dire que les racines ne font rien.',
+    science: '<p>Le <b>poil absorbant</b> croît par son seul apex : GTPases ROP, gradient de Ca²⁺ cytosolique et espèces réactives de l’oxygène y concentrent l’exocytose.</p><p>Son intérêt dépend de la mobilité de l’ion. NO₃⁻ arrive surtout par <b>flux de masse</b> ; le phosphate, peu mobile, forme vite une zone d’épuisement que les poils permettent de dépasser.</p><p>Les exsudats (sucres, acides organiques, composés phénoliques) nourrissent et <b>filtrent</b> le microbiote. Les acides organiques libèrent aussi du phosphate par échange de ligands.</p>',
+    eq: 'flux = v·C − D·∂C/∂x (masse + diffusion)',
+    labels: { 'Poil absorbant': ['Poil absorbant', 'trichoblaste à croissance apicale'], 'Mucilage et microbes': ['Rhizoplan', 'mucilage, exsudats, microbiote'] },
+  },
+  transporteurs: {
+    quote: 'Une pompe, un symport, un uniport, un canal. Moi, je prends le canal : je suis passive et j’assume.',
+    science: '<p>La <b>H⁺-ATPase</b> de type P installe un potentiel de −120 à −200 mV et un ΔpH. NO₃⁻, anion, doit entrer contre son gradient électrochimique : le symport avec 2 H⁺ rend l’opération favorable.</p><p>Deux régimes coexistent : haute affinité (NRT2, dizaines de µM) et basse affinité (mM). <b>NRT1.1</b> (NPF6.3) passerait de l’un à l’autre par phosphorylation, un rôle discuté dans la plante entière, et sert aussi de capteur de nitrate.</p><p>Les <b>aquaporines</b> PIP n’exigent pas d’énergie, mais sont régulées : l’acidification du cytosol, par exemple en anoxie, les ferme.</p>',
+    eq: 'Δμ(H⁺)/F = Δψ − 59 mV · ΔpH (25 °C), ΔpH = pH intérieur − pH extérieur',
+    labels: { 'H⁺-ATPase': ['H⁺-ATPase', 'type P, 1 H⁺ par ATP'], 'NRT': ['NRT', 'symport NO₃⁻ / 2 H⁺'], 'AMT': ['AMT', 'transport de NH₄⁺, haute affinité'], 'Aquaporine': ['Aquaporine PIP', 'tétramère, régulée par le pH'] },
+  },
+  caspary: {
+    quote: 'Apoplasme fermé. Présentez-vous au transporteur le plus proche, en file, un par un.',
+    science: '<p>Les protéines <b>CASP</b> délimitent un domaine membranaire où peroxydases et protéines guides polymérisent la <b>lignine</b> : la bande soude les parois et la membrane plasmique y adhère. Un système de surveillance par peptides vérifie qu’elle est continue.</p><p>L’endoderme polarise aussi ses transporteurs : influx côté cortex, efflux côté stèle.</p><p>Second verrou, la <b>subérine</b> recouvre ensuite les cellules, sauf les cellules de passage. Elle est plastique : une carence en fer ou en zinc la réduit, une carence en potassium ou en soufre la renforce.</p>',
+    eq: 'lignine (bande) ⊣ voie apoplasmique · subérine ⊣ voie transmembranaire',
+    refs: ['geldner', 'barberon'],
+    labels: { 'Bande de Caspary': ['Bande de Caspary', 'lignine guidée par les CASP'], 'Cortex': ['Cortex', 'apoplasme et symplasme'] },
+  },
+  ascension: {
+    quote: 'Débit en r⁴, risque compris. Le xylème, c’est de l’hydraulique sous pression… négative.',
+    science: '<p>Dans un faisceau, la conductance suit Σr⁴ : quelques gros vaisseaux portent l’essentiel du débit. Mais <b>Poiseuille</b> surestime la réalité, car l’eau doit franchir les <b>ponctuations</b>, qui pèsent environ la moitié de la résistance.</p><p>Leur membrane poreuse joue un double rôle : laisser passer la sève, et retenir l’air d’un vaisseau embolisé.</p><p>On décrit la vulnérabilité d’une espèce par la <b>P₅₀</b>, potentiel auquel elle perd la moitié de sa conductance. Le lien entre diamètre et vulnérabilité passe surtout par la surface de ponctuations.</p>',
+    eq: 'Q = π·ΔP·Σr⁴ / (8·η·L)',
+    labels: { 'Épaississements de lignine': ['Parois secondaires', 'annelées, lignifiées : anti-implosion'] },
+  },
+  cohesion: {
+    quote: 'À l’état métastable, sous tension, et ça tient. Comme beaucoup d’entre vous en fin de semestre.',
+    science: '<p>L’eau du xylème est sous <b>pression négative</b>, donc métastable : elle devrait bouillir, mais il manque un germe. Le ménisque des parois de la feuille, aux pores nanométriques, soutient la tension.</p><p>La rupture vient surtout de l’<b>ensemencement d’air</b> à travers une ponctuation : un pore de 0,1 µm cède vers 2,9 MPa.</p><p>Le potentiel de l’air se calcule : à 50 % d’humidité, −94 MPa. L’essentiel de la chute de Ψ se situe donc entre la feuille et l’air : c’est là que le <b>stomate</b> peut régler le flux.</p>',
+    eq: 'Ψ(air) = (R·T/V̄ₑ)·ln(HR) ; ΔP(air) = 4γ·cosθ / d',
+    labels: { 'Liaison hydrogène': ['Liaison hydrogène', '≈ 20 kJ/mol, renouvelée sans cesse'], 'Paroi': ['Paroi', 'adhésion, mouillage'] },
+  },
+  limbe: {
+    quote: 'Conductance stomatique, conductance du mésophylle… On ne traverse pas une feuille, on négocie.',
+    science: '<p>L’eau quitte les nervures par la <b>gaine périvasculaire</b>, où des aquaporines règlent une part de la conductance hydraulique de la feuille. Où exactement s’évapore-t-elle, près des nervures ou des stomates ? La question reste débattue.</p><p>Le CO₂ fait le chemin inverse : stomate, lacunes, paroi, membranes, stroma. La résistance du <b>mésophylle</b> compte presque autant que celle du stomate.</p><p>Eau et CO₂ partagent l’ostiole, mais leurs gradients diffèrent beaucoup : la plante perd couramment des centaines de molécules d’eau par CO₂ fixé.</p>',
+    eq: 'E = gₛ · (wᵢ − wₐ) ; A = gₛ · (Cₐ − Cᵢ) / 1,6',
+    labels: { 'Parenchyme lacuneux': ['Parenchyme lacuneux', 'diffusion du CO₂ et de H₂O'], 'Nervure': ['Nervure', 'gaine périvasculaire et aquaporines'] },
+  },
+  chloroplaste: {
+    quote: 'Une cyanobactérie qui a donné ses gènes au noyau. Ça, c’est un bail longue durée.',
+    science: '<p>Après l’<b>endosymbiose primaire</b>, la plupart des gènes du symbiote ont migré vers le noyau. Le plastome n’en garde qu’une centaine ; des milliers de protéines sont importées par les complexes TOC et TIC.</p><p>Les thylakoïdes sont hétérogènes : le photosystème II occupe surtout les <b>grana</b>, le photosystème I et l’ATP synthase les lamelles exposées au stroma.</p><p>La <b>Rubisco</b> est lente et peu sélective : elle fixe aussi O₂, ce qui déclenche la photorespiration. La lumière l’active indirectement, en élevant le pH et Mg²⁺ dans le stroma.</p>',
+    eq: '3 CO₂ + 9 ATP + 6 NADPH → 1 triose-phosphate',
+    labels: { 'Granum': ['Granum', 'riche en photosystème II'], 'Stroma': ['Stroma', 'Rubisco, pH ≈ 8 à la lumière'] },
+  },
+  photosysteme: {
+    quote: 'Quatre photons, quatre charges, un dioxygène. Et moi qui passe à côté, l’air détaché.',
+    science: '<p>P680⁺ est l’un des oxydants biologiques les plus puissants (≈ +1,2 V). Il arrache un électron à la <b>tyrosine Z</b>, qui le reprend au cluster Mn₄CaO₅.</p><p>Ce cluster accumule les charges : c’est le <b>cycle de Kok</b>, de S₀ à S₄. Le motif de libération des protons, 1, 0, 1, 2, évite d’accumuler trop de charges positives ; O₂ se forme à la dernière transition, sans intermédiaire dangereux libéré.</p><p>Les protons restent dans le lumen et alimentent l’ATP synthase. Il faut en théorie 8 photons par O₂, car <b>deux</b> photosystèmes travaillent en série.</p>',
+    eq: '2 H₂O → O₂ + 4 H⁺(lumen) + 4 e⁻, par 4 transitions S',
+    labels: { 'Photosystème II': ['Photosystème II', 'P680, tyrosine Z'], 'Mn₄CaO₅': ['Mn₄CaO₅', 'états S₀ à S₄'], 'Cytochrome b₆f': ['Cytochrome b₆f', 'cycle Q, pompage de H⁺'], 'Photosystème I': ['Photosystème I', 'P700, réduit la ferrédoxine'], 'ATP synthase': ['ATP synthase', 'convertit Δp en ATP'] },
+  },
+  bulles: {
+    quote: 'Loi de Henry, kₗa, dégazage. On appelle ça un bain, mais c’est un réacteur gaz-liquide.',
+    science: '<p>O₂ étant peu soluble, la résistance au transfert se trouve dans le <b>film liquide</b>. Le coefficient kₗa réunit la vitesse de transfert kₗ et l’aire d’interface a. Des bulles plus fines abaissent un peu kₗ, mais augmentent bien davantage a, et séjournent plus longtemps.</p><p>Le flux est maximal loin de la saturation : aérer une eau déjà à 90 % coûte dix fois plus par gramme d’O₂ qu’une eau sans O₂.</p><p>Le même bullage <b>dégaze le CO₂</b> issu des respirations. L’équilibre des carbonates se déplace et le pH remonte, sans ajout d’alcalinité.</p>',
+    eq: 'dC/dt = kₗa·(C* − C) ; CO₂ + H₂O ⇌ HCO₃⁻ + H⁺',
+    labels: { 'Anneaux diffuseurs': ['Anneaux diffuseurs', 'bulles plus fines : kₗa plus élevé'] },
+  },
+  lentilles: {
+    quote: 'Taux de croissance : 0,3 par jour. Croissance exponentielle… jusqu’au bord du bac.',
+    science: '<p>Doubler en 2 à 3 jours correspond à un <b>taux de croissance</b> µ de 0,35 à 0,23 par jour. C’est l’un des plus élevés chez les angiospermes, permis par une morphologie réduite et peu de tissus de soutien.</p><p>L’exponentielle ne dure pas : dès que la surface est couverte, lumière et place limitent. Le rendement maximal s’obtient en récoltant souvent, à densité <b>intermédiaire</b>.</p><p>NH₄⁺ est assimilé à moindre coût que NO₃⁻, qu’il faut d’abord réduire avec 8 électrons. À forte dose, il devient toutefois toxique, comme pour le poisson.</p>',
+    eq: 'µ = ln 2 / T₂ ; dN/dt = µ·N·(1 − N/K)',
+    labels: { 'Lemna minor': ['Lemna minor', 'fronde, µ ≈ 0,3 par jour'] },
+  },
+  retour: {
+    quote: 'État stationnaire, pas équilibre. La nuance, c’est la vie.',
+    science: '<p>L’eau boucle, mais le système est thermodynamiquement <b>ouvert</b>. À l’équilibre, tous les flux s’annuleraient ; ici, un <b>état stationnaire</b> est maintenu par un apport d’énergie chimique et lumineuse, dégradée en chaleur.</p><p>Le bilan d’azote l’illustre : entrées par l’aliment, sorties par les poissons, les récoltes et la dénitrification, le reste s’accumulant dans le sable.</p><p>Chaque élément a son propre bilan. Comme l’aliment est formulé pour le poisson, K, Ca et Fe manquent aux plantes et doivent être ajoutés, tandis que Na s’accumule.</p>',
+    eq: 'dS = dₑS + dᵢS, avec dᵢS ≥ 0',
+  },
+  stomate: {
+    quote: 'Lumière bleue, hyperpolarisation, turgescence. Tout ça pour bâiller.',
+    science: '<p>Les <b>phototropines</b> perçoivent la lumière bleue et activent la H⁺-ATPase. L’hyperpolarisation ouvre des canaux à K⁺ entrants ; Cl⁻, NO₃⁻ et malate compensent la charge. L’eau suit, et la turgescence courbe les cellules, guidée par les microfibrilles de cellulose.</p><p>En sécheresse, l’<b>ABA</b> se lie aux récepteurs PYR/PYL, qui inhibent les phosphatases PP2C. La kinase OST1, libérée, active le canal anionique SLAC1 : dépolarisation, sortie de K⁺, fermeture.</p><p>CO₂, humidité et horloge circadienne modulent la réponse.</p>',
+    eq: 'ABA → PYR/PYL ⊣ PP2C ⊣ OST1 → SLAC1 → fermeture',
+    labels: { 'Cellule de garde': ['Cellule de garde', 'phototropines, H⁺-ATPase'], 'K⁺': ['K⁺', 'canaux entrants, puis osmose'] },
+  },
+  envol: {
+    quote: '2,45 mégajoules par kilo pour me faire partir. Je vaux bien ça.',
+    science: '<p>La transpiration dépend de la conductance et du <b>déficit de pression de vapeur</b> (VPD). La réponse est double : quand le VPD monte, le flux augmente, puis les stomates se ferment et le plafonnent.</p><p>La chaleur latente refroidit la feuille, parfois de plusieurs degrés. Le <b>calcium</b> suit ce flux : à VPD élevé, les feuilles l’accaparent et le fruit, qui transpire peu, en manque. C’est l’un des facteurs de la nécrose apicale de la tomate.</p><p>L’évapotranspiration, 1 à 3 % du volume par jour, concentre aussi les sels.</p>',
+    eq: 'E ≈ g · VPD / P ; flux de chaleur = λ·E, λ ≈ 2,45 MJ/kg',
+  },
+  ascendance: {
+    quote: 'Détente adiabatique : je pousse les autres, je refroidis, et je ne cède pas une calorie. L’avarice, en physique.',
+    science: '<p>À même température et même pression, une mole d’air humide pèse moins qu’une mole d’air sec : la vapeur augmente la <b>température virtuelle</b>, donc la flottabilité.</p><p>En montant, la parcelle se détend et refroidit de 9,8 °C par km (g/cₚ). Une fois <b>saturée</b>, la condensation libère de la chaleur latente et le gradient tombe à 4-7 °C par km : de quoi alimenter la convection.</p><p>Le temps de séjour moyen, 8 à 10 jours, est le rapport du stock atmosphérique au flux de précipitations. La distribution réelle est très étalée.</p>',
+    eq: 'Γ = g/cₚ ≈ 9,8 °C/km ; base du nuage ≈ 125 m × (T − T(rosée))',
+  },
+  condensation: {
+    quote: 'Kelvin me pousse dehors, Raoult me retient. J’attends que ça se décide.',
+    science: '<p>Deux effets s’opposent. L’effet <b>Kelvin</b> : une surface courbe exige une pression de vapeur plus forte. L’effet <b>Raoult</b> : un soluté l’abaisse. Leur somme est la courbe de Köhler, avec un maximum au rayon critique.</p><p>Au-delà, la gouttelette est <b>activée</b> et grossit librement. Un aérosol soluble de 0,1 µm s’active sous 1 % de sursaturation ; sans noyau, il faudrait plusieurs centaines de pour cent.</p><p>Plus de noyaux, à eau égale, donnent des gouttelettes plus petites et un nuage plus réfléchissant : c’est l’effet Twomey.</p>',
+    eq: 'ln(e/eₛ) ≈ a/r − b/r³',
+    labels: { 'Noyau de condensation': ['Noyau de condensation', 'activé sous 1 % de sursaturation'], 'Vapeur': ['Vapeur', 'diffuse, puis cède sa chaleur latente'] },
+  },
+  pluie: {
+    quote: 'Collision, coalescence, chute. Puis bilan hydrologique : il faut bien que quelqu’un compte.',
+    science: '<p>La condensation seule est trop lente au-delà de 20 µm environ. Des gouttes de tailles différentes, donc de vitesses différentes, entrent alors en <b>collision-coalescence</b>. Dans les nuages froids, la glace croît aux dépens des gouttelettes surfondues (effet Bergeron).</p><p>Au sol, l’évapotranspiration réunit évaporation et transpiration. Les isotopes stables les distinguent, car l’évaporation <b>fractionne</b> et la transpiration très peu. Jasechko et al. attribuent 80 à 90 % du flux aux plantes ; d’autres méthodes donnent des valeurs plus basses.</p>',
+    eq: 'P = ET + R ± ΔS',
+  },
+  dinosaure: {
+    quote: 'Statistiquement, j’ai désaltéré un titanosaure. Statistiquement, vous aussi, vous l’avez bu.',
+    science: '<p>Faisons le calcul. Un litre bu, puis dilué uniformément dans l’océan (≈ 1,4 × 10²¹ kg), laisse environ <b>6 000 de ses molécules</b> dans chaque verre de 250 mL.</p><p>Or l’océan se mélange en un millier d’années environ, et 66 millions d’années se sont écoulées. Une population de grands herbivores a bu bien plus d’un litre.</p><p>Réserve importante : les molécules échangent leurs <b>protons</b> en permanence. Ce sont donc des atomes d’oxygène et d’hydrogène que nous partageons, et non des molécules intactes.</p>',
+    eq: '8,4 × 10²⁴ × 3,3 × 10²⁵ / 4,7 × 10⁴⁶ ≈ 6 × 10³',
+  },
+  glace: {
+    quote: 'δ¹⁸O, 800 000 ans d’archives. Je suis à la fois l’encre et le papier.',
+    science: '<p>Les molécules H₂¹⁸O et ²HHO, plus lourdes, condensent les premières. En route vers les pôles, la masse d’air s’appauvrit en isotopes lourds : c’est la <b>distillation de Rayleigh</b>, plus poussée quand il fait froid. δ²H enregistre donc la température.</p><p>L’interprétation demande de corriger la composition de l’océan, la saison des neiges et l’origine de l’humidité.</p><p>Dans la <b>glace Ih</b>, les oxygènes sont ordonnés mais pas les protons : ce désordre laisse une entropie résiduelle au zéro absolu, prédite par Pauling.</p>',
+    eq: 'δ²H = 8·δ¹⁸O + 10 ‰ ; S₀ ≈ R·ln(3/2)',
+    labels: { 'Glace Ih': ['Glace Ih', 'oxygènes ordonnés, protons désordonnés'] },
+  },
+  etoile: {
+    quote: 'Hydrogène primordial, oxygène de seconde main. J’assume mes origines modestes et explosives.',
+    science: '<p>La <b>nucléosynthèse primordiale</b> laisse H, He et des traces de Li. L’oxygène attend la fusion de l’hélium : réaction triple alpha, puis capture d’un ⁴He par ¹²C. Le rapport C/O de l’Univers dépend de ces deux vitesses.</p><p>Le rapport <b>D/H</b> sert de traceur d’origine. Celui de l’océan (≈ 156 ppm) dépasse largement celui du gaz primitif : un tel enrichissement exige une chimie très froide, dans le milieu interstellaire. D’où l’idée d’une eau en partie antérieure au Soleil.</p><p>Des zircons de 4,4 milliards d’années suggèrent une eau liquide très précoce sur Terre.</p>',
+    eq: '3 ⁴He → ¹²C ; ¹²C + ⁴He → ¹⁶O + γ',
+    labels: { 'Étoile massive': ['Étoile massive', 'fusion de l’hélium, puis supernova'] },
+  },
+  atomes: {
+    quote: 'Mon identité ? Environ une milliseconde de validité. Après, il faut refaire les papiers.',
+    science: '<p>À pH 7, une molécule d’eau garde ses deux protons environ une milliseconde. L’échange est <b>catalysé</b> par H₃O⁺ et OH⁻ : il est donc le plus lent près de la neutralité.</p><p>Le proton excédentaire ne diffuse pas comme un ion ordinaire : il se relaie de molécule en molécule le long des liaisons hydrogène. C’est le mécanisme de <b>Grotthuss</b>, qui explique sa mobilité élevée.</p><p>Aux échelles biologiques, l’identité de la molécule n’a donc guère de sens. Les traceurs isotopiques suivent des <b>atomes</b>, pas des molécules.</p>',
+    eq: '2 H₂O ⇌ H₃O⁺ + OH⁻, Kₑ = 10⁻¹⁴ à 25 °C',
+    labels: { 'Mes atomes': ['Mes atomes', 'échange de protons ≈ 1 ms'] },
+  },
+  epilogue: {
+    quote: 'Vous êtes un état stationnaire à 60 % d’eau. Je passe, vous restez. Encore un tour ? Allez… encore un.',
+    science: '<p>Tout au long du trajet, la même logique : un <b>potentiel électrochimique</b> hors équilibre, des membranes qui le maintiennent, des protéines qui le couplent à un travail. La branchie, <i>Nitrosomonas</i>, la racine et le thylakoïde utilisent tous un gradient de protons.</p><p>L’azote et l’eau relient ces machines, et leurs flux s’équilibrent à l’échelle de l’écosystème.</p><p>Vos mitochondries ferment la boucle : elles réduisent O₂ en eau, environ 300 mL par jour chez l’adulte. Cette <b>eau métabolique</b> est toute neuve.</p>',
+    eq: 'C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O, ΔG°′ ≈ −2 870 kJ/mol',
+  },
+};

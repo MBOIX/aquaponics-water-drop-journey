@@ -16,6 +16,7 @@ try {
 
   const started = Date.now(); await page.goto(file); await page.waitForFunction("!document.getElementById('start').disabled", { timeout: 40000 }); assert.ok(await page.$eval('#handheld', (n) => n.hidden)); console.log(`prêt en ${Date.now() - started} ms`);
   assert.equal(await page.$eval('#loading', (n) => getComputedStyle(n).display), 'none'); assert.ok(await page.$eval('#bar', (n) => getComputedStyle(n).visibility === 'visible'));
+  const chosen = () => page.$$eval('#levelChoice [aria-pressed=true] b', (all) => all.map((n) => n.textContent)); assert.deepEqual(await chosen(), ['Lycée']);
   await page.click('#start'); await wait(600);
 
   await page.keyboard.press('ArrowRight'); await reaches(2); await page.keyboard.press('ArrowRight'); await reaches(3);
@@ -32,6 +33,11 @@ try {
 
   await page.keyboard.press(' '); await reaches(1); const before = Date.now(); await reaches(1);
   await page.waitForFunction("document.getElementById('count').textContent.startsWith('2 /')", { timeout: 30000 }); console.log(`avance automatique après ${Date.now() - before} ms`);
+  const panel = () => page.$eval('#science', (n) => n.textContent), pick = async (rank) => { await page.click('#level'); await page.click(`#levels button:nth-child(${rank})`); assert.ok(await page.$eval('#levels', (n) => n.hidden)); return panel(); }, mode = () => page.$eval('#auto', (n) => n.textContent);
+  // Le compteur avance dès le début du fondu, avant les textes.
+  await page.waitForFunction("document.getElementById('title').textContent === 'Le circuit, vu du ciel'", { timeout: 15000 });
+  const lycee = await panel(), licence = await pick(3); assert.equal(await mode(), 'Manuel'); const college = await pick(1); assert.equal(await mode(), 'Automatique'); assert.equal(new Set([college, lycee, licence]).size, 3); await reaches(2);
+  await page.keyboard.press('n'); assert.equal(await panel(), lycee); assert.deepEqual(await chosen(), ['Lycée']); console.log('niveaux : correct');
   const hint = () => page.$eval('#hint', (n) => ({ hidden: n.hidden, text: n.textContent, left: n.getBoundingClientRect().left, right: n.getBoundingClientRect().right }));
   for (const [index, text] of [[0, '1Encore un tour ?'], [26, '27L’étage des cultures'], [48, '49Allez, encore un']]) { await (await page.$$('.tick'))[index].hover(); const h = await hint(); assert.equal(h.text, text); assert.ok(!h.hidden && h.left >= 0 && h.right <= 1600, JSON.stringify(h)); }
   await page.mouse.move(800, 300); assert.ok((await hint()).hidden); console.log('numéro au survol : correct');

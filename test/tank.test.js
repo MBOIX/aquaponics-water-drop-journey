@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tankLiner, tankProfile } from '../src/tank.js';
+import { boxLiner, tankLiner, tankProfile } from '../src/tank.js';
 import { surfaceSize } from '../src/surfaces.js';
 
 test('la paroi part du fond et monte sans jamais redescendre', () => {
@@ -21,4 +21,13 @@ test('la texture fait le tour de la cuve en un nombre entier de carreaux, et le 
   assert.ok(Math.abs(turns - Math.round(turns)) < 1e-6 && surfaceSize('polyethylene')[0] === 0.54);
   floor.computeBoundingBox(); wall.computeBoundingBox();
   assert.ok(Math.abs(floor.boundingBox.min.y - wall.boundingBox.min.y) < 1e-6);
+});
+
+test('le bac rectangulaire garde ses dimensions, sans trou ni sommet invalide', () => {
+  const { wall } = boxLiner(1.05, 0.935, 0, 0.7, [0.2, 0.42]), { position } = wall.attributes; wall.computeBoundingBox();
+  const { min, max } = wall.boundingBox;
+  assert.ok(Array.from(position.array).every(Number.isFinite));
+  [[max.x - min.x, 1.05], [max.z - min.z, 0.935], [max.y - min.y, 0.7]].forEach(([size, expected]) => assert.ok(Math.abs(size - expected) < 0.01, `${size} au lieu de ${expected}`));
+  const columns = Array.from({ length: position.count }, (_, i) => position.getY(i)).filter((y) => y === position.getY(0)).length;
+  [0, 1, 2].forEach((axis) => assert.ok(Math.abs(position.array[axis] - position.array[(columns - 1) * 3 + axis]) < 1e-6));
 });
