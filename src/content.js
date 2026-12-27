@@ -77,7 +77,7 @@ export const steps = [
     { id: 'dinosaure', scene: 'cretace', dur: 24, title: 'Il avait soif', odometer: '66 000 000 ans', src: cite('renne') },
     { id: 'glace', scene: 'glacier', dur: 23, title: 'Huit mille siècles immobiles', odometer: '800 000 ans de glace', src: cite('jouzel') },
     { id: 'etoile', scene: 'cosmos', dur: 25, title: 'Forgée dans une étoile', odometer: '13 800 000 000 ans', src: cite('cleeves', 'wilde') },
-    { id: 'atomes', scene: 'cosmos', dur: 28, title: 'Ce que j’ai vraiment au compteur', odometer: 'Toujours en route', src: cite('meiboom') },
+    { id: 'atomes', scene: 'cosmos', dur: 28, title: 'Ce que j’ai vraiment au compteur', odometer: 'Toujours en route', src: cite('meiboom', 'nasa') },
   ]),
   ...chapter('L’atelier', [
     { id: 'atelier', scene: 'atelier', dur: 40, title: 'L’atelier des molécules', src: cite('guo', 'vchirawongkwin', 'nitrate') },

@@ -1,28 +1,7 @@
 import * as THREE from 'three';
-import { castShadows, V, mat, stage, add, group, instances, random, motes, heroDrop, waterMaterial, WATER_LAYER, blob, mix, smooth, stream, molecule, noise3, glow, leafGeometry, NOISE, NOISE_MAP, TIME } from '../kit.js';
+import { castShadows, V, mat, stage, add, group, instances, random, motes, heroDrop, waterMaterial, WATER_LAYER, blob, mix, smooth, stream, noise3, NOISE, NOISE_MAP, TIME } from '../kit.js';
 import { treeGeometry } from '../plants.js';
-import { sauropod, sauropodGeometry } from '../sauropod.js';
-
-let puffTexture;
-function cloudTexture() {
-  if (puffTexture) return puffTexture;
-  const n = 192, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), img = x.createImageData(n, n);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const [u, v] = [(i / n) * 2 - 1, (j / n) * 2 - 1], d = Math.hypot(u, v);
-    const f = noise3(u * 2.4 + 5, v * 2.4, 1) * 0.5 + noise3(u * 5.2, v * 5.2 + 3, 2) * 0.3 + noise3(u * 11, v * 11, 3) * 0.2;
-    const a = Math.max(0, Math.min(1, (1 - d) * 1.5 - (1 - f) * 0.62)), k = (j * n + i) * 4, shade = 190 + 65 * Math.min(1, f + (-v) * 0.35 + 0.25);
-    img.data.set([shade, shade, Math.min(255, shade + 6), a * 255], k);
-  }
-  x.putImageData(img, 0, 0); puffTexture = new THREE.CanvasTexture(c); return puffTexture;
-}
-function cloud(parent, count, spread, size, seed, tint = '#ffffff', opacity = 0.55) {
-  const g = group(parent), r = random(seed);
-  for (let i = 0; i < count; i++) {
-    const y = r.around(1), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTexture(), transparent: true, depthWrite: false, opacity, rotation: r() * 6, color: new THREE.Color(tint).multiplyScalar(1.3 + 1.3 * (y * 0.5 + 0.5)) }));
-    s.position.set(r.around(1) * spread[0], y * spread[1], r.around(1) * spread[2]); s.scale.setScalar(size * r.between(0.6, 1.4)); s.userData.home = s.position.clone(); g.add(s);
-  }
-  return g;
-}
+import { cloud } from './nuages.js';
 
 /** Campagne : arbres isolés et haies, détaillés près de la serre, plus simples au loin. */
 function countryside(scene, relief, r) {
@@ -78,69 +57,6 @@ export function ciel() {
       const size = mix(0.7, 1.75, smooth(0, 1, p)); droplet.scale.setScalar(size); kernel.scale.setScalar(mix(1, 0.72, p)); kernel.rotation.y = t * 0.2;
       rain.material.uniforms.op.value += ((id === 'pluie' ? 1 : 0) - rain.material.uniforms.op.value) * 0.03; low.visible = id === 'ascendance';
       if (id === 'ascendance') { const u = smooth(0, 1, p) * 0.75 + p * 0.25; drop.position.set(1.2 + Math.sin(t * 0.7) * 0.4, 2 + u * u * 29, 5 + u * 6); drop.scale.setScalar(0.4); } else if (id === 'condensation') { drop.position.set(mix(-3.4, -1.5, p), 300 + mix(1.6, 1.1, p), mix(3, 1.7, p)); drop.scale.setScalar(0.26); } else { drop.position.set(mix(10, 3, p), mix(25, 2.2, p ** 1.3), mix(16, 6.5, p)); drop.scale.setScalar(0.34); } drop.tick(t);
-    },
-  };
-}
-
-/** Crétacé : un titanosaure vient boire, deux autres surveillent. */
-export function cretace() {
-  const scene = stage({ top: '#5a4a78', mid: '#f0a05c', bottom: '#3a2a2a', fog: 0.0085, noise: 0.55, noiseScale: 2.2, key: '#ffb870', keyPower: 4.2, exposure: 0.62, keyPos: [11, 6.5, 2], sun: [5, 1.9, -14], sunColor: '#ffd08a', rimLight: '#ff9a5a', rimPower: 1.1, ambient: 1.3, shadow: 24, still: true, reach: 1.2 }), r = random(131);
-  const ground = new THREE.PlaneGeometry(160, 120, 160, 120); ground.rotateX(-Math.PI / 2); const p0 = ground.attributes.position;
-  const cove = (x, z) => 1.5 * Math.exp(-(((x - 5) / 3.6) ** 2 + ((z + 2.8) / 2.6) ** 2)); // anse où l'animal vient boire
-  const shore = (x, z) => -1.4 - cove(x, z) + smooth(1.5, 9, -z + Math.sin(x * 0.22) * 2.2) * 2.2 + (noise3(x * 0.2, 1, z * 0.2) - 0.5) * 0.7 + smooth(26, 60, -z) * 9 * noise3(x * 0.05, 3, z * 0.05);
-  for (let i = 0; i < p0.count; i++) p0.setY(i, shore(p0.getX(i), p0.getZ(i))); ground.computeVertexNormals(); add(scene, ground, mat({ color: '#6b5a34', color2: '#3f4a24', freq: 0.7, bump: 1, grain: 1, rough: 0.95 })).receiveShadow = true;
-  const lake = add(scene, new THREE.PlaneGeometry(160, 90, 1, 1).rotateX(-Math.PI / 2), mat({ color: '#5a4650', opacity: 0.9, rough: 0.3, metal: 0.2, coat: 0.25, bump: 0.5, freq: 1.1, env: 1.5 }), 0, 0, 24); lake.position.y = 0;
-  const settle = (pose, x, z, size, turn, seed) => {
-    const base = shore(x, z), [c, s] = [Math.cos(turn), Math.sin(turn)], ground = (a, b) => (shore(x + (a * c + b * s) * size, z + (b * c - a * s) * size) - base) / size;
-    const g = sauropod(sauropodGeometry(pose, ground, -base / size, pose === 'alert' ? 1.7 : 1), seed, pose === 'alert' ? 1 : 0); g.position.set(x, base, z); g.scale.setScalar(size); g.rotation.y = turn; castShadows(g); scene.add(g); return g;
-  };
-  const drinker = settle('drinking', -4.4, -8.2, 0.95, -0.42, 1), herd = [drinker, settle('alert', 9, -24, 0.95, -2.75, 2), settle('alert', -25, -27, 0.95, -0.3, 3)];
-  const muzzle = drinker.localToWorld(drinker.muzzle.clone()), ripples = Array.from({ length: 5 }, () => add(scene, new THREE.TorusGeometry(1, 0.012, 6, 90).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, depthWrite: false }), muzzle.x, 0.02, muzzle.z));
-  const frond = leafGeometry(1, 0.16, 0.35, 0.3), leaf = mat({ color: '#4f6b2c', color2: '#8a8a3a', freq: 4, rough: 0.7, side: THREE.DoubleSide, rim: 0.3, rimColor: '#ffc070', wind: 0.02 }), ferns = []; for (let i = 0; i < 170; i++) { const x = r.around(28), z = r.between(-24, -3) + Math.abs(x) * 0.12; if (Math.abs(x + 2) < 8 && z > -11) continue; ferns.push([x, z, r.between(0.6, 1.8), 0]); } for (let i = 0; i < 24; i++) { const s = i % 2 ? 1 : -1; ferns.push([s * r.between(9, 30), r.between(-28, -5), r.between(1.7, 2.8), r.between(4, 9)]); }
-  scene.add(instances(frond, leaf, ferns.length * 14, (d, i) => { const [x, z, s, h] = ferns[Math.floor(i / 14)], k = i % 14; d.position.set(x, shore(x, z) + h, z); d.rotation.set(0, k * 2.4, 0.75 - (k / 14) * 0.7); d.scale.setScalar(s * (h ? 1.5 : 1)); }));
-  const trunks = ferns.filter((f) => f[3]); scene.add(instances(new THREE.CylinderGeometry(0.16, 0.3, 1, 12), mat({ color: '#4a3826', color2: '#2d2218', freq: 3, bump: 1.4, rough: 0.95 }), trunks.length, (d, i) => { const [x, z, , h] = trunks[i]; d.position.set(x, shore(x, z) + h / 2, z); d.scale.y = h; }));
-  scene.add(motes({ count: 500, box: [40, 9, 26], size: 0.05, color: '#ffd79a', speed: [0.2, 0.05, 0], opacity: 0.6 })); const drop = heroDrop(0.24); scene.add(drop);
-  return { scene, shots: { dinosaure: { path: [[9, 2.8, 14, 0.5, 3.7, -8], [6.4, 1.9, 8.5, 0.6, 2.9, -7], [4.6, 1.15, 2.6, 3.3, 1.25, -5]], fov: 40, aperture: 0.25, bloom: 0.5, far: 260 } }, labels: { dinosaure: [['Titanosaure', 'inspiré d’Alamosaurus, teintes imaginées', V(-3.4, 5, -8)]] }, update({ t, p }) {
-    herd.forEach((g) => g.tick(t)); ripples.forEach((ring, i) => { const u = (t * 0.22 + i / ripples.length) % 1; ring.scale.set(0.2 + u * 2.4, 1, 0.2 + u * 2.4); ring.material.opacity = 0.5 * (1 - u) ** 1.5; });
-    drop.position.set(mix(7, muzzle.x + 1.15, p), 0.42 + Math.sin(t) * 0.05, mix(3, muzzle.z + 0.7, p)); drop.tick(t);
-  } };
-}
-
-/** Glace : grotte bleue, puis réseau hexagonal. */
-export function glacier() {
-  const scene = stage({ top: '#9fdcff', mid: '#1f6fa8', bottom: '#06223f', fog: 0.03, noise: 0.5, key: '#f2fbff', keyPower: 3.6, rimLight: '#5fc4ff', rimPower: 3, ambient: 0.5, exposure: 0.5, keyPos: [2, 10, 4] }), r = random(141);
-  const ice = mat({ color: '#8fd2f5', color2: '#2f86c4', freq: 0.7, bump: 0.8, rough: 0.12, coat: 1, rim: 0.5, rimColor: '#dff6ff', env: 1.8, glow: '#0d4a80', glowPower: 0.5 });
-  scene.add(instances(blob(1, 5, 0.5, 1.2, 8), ice, 80, (d) => { let v; do { v = V(r.around(16), r.around(9), r.between(-24, 5)); } while (Math.hypot(v.x, v.y) < 6.2); d.position.copy(v); d.scale.set(r.between(1.8, 4), r.between(1.8, 4), r.between(2, 5)); d.rotation.set(r() * 6, r() * 6, 0); }));
-  scene.add(motes({ count: 700, box: [18, 12, 20], size: 0.05, color: '#ffffff', speed: [0.05, -0.12, 0], ring: 1, opacity: 0.7 }), lightShafts8());
-  const crystal = group(scene, 0, 0, 0), a = 1.0, nodes = [];
-  for (let layer = -2; layer <= 2; layer++) for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const b of [0, 1]) { const x = a * (1.732 * i + 0.866 * j) + b * 0.866 * a, y = a * 1.5 * j + b * 0.5 * a; if (Math.hypot(x, y) < 4.3) nodes.push(V(x, y, layer * 1.25 + (b ? 0.16 : -0.16))); }
-  nodes.forEach((n) => { const m = molecule('H2O', 0.5); m.position.copy(n); m.rotation.set(r() * 6, r() * 6, r() * 6); m.userData.home = n; crystal.add(m); });
-  const links = []; nodes.forEach((p, i) => nodes.slice(i + 1).forEach((q) => { if (p.distanceTo(q) < 1.32) links.push([p, q]); })); const up = V(0, 1, 0); crystal.add(instances(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), new THREE.MeshBasicMaterial({ color: '#c4efff', transparent: true, opacity: 0.55 }), links.length, (d, i) => { const [p, q] = links[i], v = q.clone().sub(p); d.position.copy(p).addScaledVector(v, 0.5); d.scale.y = v.length() * 0.7; d.quaternion.setFromUnitVectors(up, v.normalize()); }));
-  function lightShafts8() { const s = group(); for (let i = 0; i < 4; i++) { const h = glow('#bfeaff', 14, 0.18); h.position.set(r.around(6), 6, -8 - i * 3); s.add(h); } return s; }
-  const drop = heroDrop(0.34); scene.add(drop);
-  return { scene, shots: { glace: { path: [[-1, 0.6, 17, 0, 0, 0], [-5, 2.4, 10.5, 0, 0, 0], [1.5, 0.6, 8.6, 0, 0, 0]], fov: 44, aperture: 0.4, bloom: 0.4 } }, labels: { glace: [['Glace Ih', 'réseau hexagonal, 4 liaisons par molécule', V(1.9, 1.9, 2.2)]] }, update({ t, p }) { crystal.rotation.set(0.15, t * 0.05, 0); drop.position.set(-2.4 + p, 1.6, 4.4); drop.tick(t); } };
-}
-
-/** Cosmos : étoile massive, naissance de la molécule, Terre. */
-export function cosmos() {
-  const scene = stage({ top: '#160d2e', mid: '#0b0a1c', bottom: '#05040d', fog: 0.0001, noise: 1, noiseScale: 2.2, key: '#fff0d8', keyPower: 4, keyPos: [-9, 3, 7], rimLight: '#7a8cff', rimPower: 0.8, ambient: 0.12, shadow: 0, reach: 0, exposure: 0.8 }), r = random(151);
-  const stars = [], tint = []; for (let i = 0; i < 6000; i++) { const v = V(r.around(1), r.around(1), r.around(1)).normalize().multiplyScalar(r.between(70, 130)), k = r(); stars.push(v.x, v.y, v.z); tint.push(0.75 + 0.25 * k, 0.8, 1 - 0.25 * k); } const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false })));
-  const birth = group(scene); add(birth, new THREE.SphereGeometry(3, 96, 64), new THREE.ShaderMaterial({ uniforms: { uN: NOISE_MAP, uT: TIME }, vertexShader: 'varying vec3 o,n,w;void main(){o=position;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);w=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: `${NOISE}uniform float uT;varying vec3 o,n,w;void main(){vec3 q=o*1.3;float f=fbm(q+fbm(q*1.7+uT*.08)*1.6+uT*.05);float g=fbm(q*4.+uT*.12);float e=dot(n,w);vec3 c=mix(vec3(.55,.08,.01),vec3(1.35,.62,.16),smoothstep(.3,.75,f+g*.3));gl_FragColor=vec4(c*(.45+.85*e)+vec3(1.4,.4,.1)*pow(1.-e,3.),1.);}` }));
-  birth.add(glow('#ff7a2a', 15, 0.4)); const nebula = motes({ count: 5200, box: [34, 20, 26], size: 0.06, color: '#ff8f6a', speed: [0.1, 0.02, 0], swirl: 1.4, opacity: 0.5 }), nebula2 = motes({ count: 3600, box: [38, 24, 28], size: 0.07, color: '#5f7aff', speed: [-0.08, 0.03, 0], swirl: 1.6, opacity: 0.28, seed: 9 }); birth.add(nebula, nebula2); const clouds = cloud(birth, 60, [18, 9, 12], 12, 5, '#6a3a6e', 0.12); clouds.children.forEach((s) => { s.material.blending = THREE.AdditiveBlending; });
-  const nuclei = instances(new THREE.SphereGeometry(0.1, 12, 10), new THREE.MeshBasicMaterial({ color: '#ff8a6a', toneMapped: false }), 260, () => {}); birth.add(nuclei); const seeds = Array.from({ length: 260 }, () => [V(r.around(1), r.around(1), r.around(1)).normalize(), r()]);
-
-  const world = group(scene, 0, 0, 0); const globe = add(world, new THREE.SphereGeometry(3.4, 128, 96), new THREE.ShaderMaterial({ uniforms: { uN: NOISE_MAP, uT: TIME, l: { value: V(-9, 3, 7).normalize() } }, vertexShader: 'varying vec3 o,n,w;void main(){o=position;n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: `${NOISE}uniform float uT;uniform vec3 l;varying vec3 o,n,w;void main(){vec3 q=o*.62;float h=fbm(q+3.1)*.75+fbm(q*3.)*.25;float land=smoothstep(.515,.535,h);float lat=abs(normalize(o).y);vec3 ocean=mix(vec3(.01,.05,.16),vec3(.03,.2,.34),smoothstep(.36,.52,h));vec3 g=mix(vec3(.1,.2,.06),vec3(.42,.34,.18),smoothstep(.2,.6,fbm(q*5.)+.25-lat*.6));vec3 c=mix(ocean,g,land);c=mix(c,vec3(.85,.92,.97),smoothstep(.8,.9,lat+fbm(q*4.)*.14-.05));
-vec3 cq=o*vec3(.9,1.5,.9)+vec3(uT*.012,0.,0.);float cl=smoothstep(.5,.74,fbm(cq+fbm(cq*2.)*1.1));float d=max(0.,dot(n,l));c=mix(c,vec3(.95),cl*.9);vec3 hv=normalize(l+w);c=c*(d*1.7+.012)+vec3(1.,.9,.7)*pow(max(0.,dot(n,hv)),70.)*(1.-land)*(1.-cl)*1.1*step(.01,d);float f=pow(1.-max(0.,dot(n,w)),3.2);c+=vec3(.25,.55,1.)*f*(d*1.5+.06);gl_FragColor=vec4(c,1.);}` }));
-  add(world, new THREE.SphereGeometry(3.62, 96, 64), new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { l: { value: V(-9, 3, 7).normalize() } }, vertexShader: 'varying vec3 n,w;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: 'uniform vec3 l;varying vec3 n,w;void main(){float f=pow(max(0.,-dot(n,w))*2.6,2.4);gl_FragColor=vec4(vec3(.25,.55,1.)*f*max(0.,dot(n,l)+.25)*.9,1.);}' }));
-  const union = group(world, 3.0, 0.6, 6.4), oxygen = molecule('O', 1.1, '#ff6a4a'), protons = [molecule('H', 1.1, '#ffffff'), molecule('H', 1.1, '#ffffff')], whole = molecule('H2O', 1.1, '#58cfff'); union.add(oxygen, ...protons, whole);
-  return {
-    scene,
-    shots: { etoile: { path: [[-9, 2, 17, 0.6, 0, 0], [-3, 1, 15, 0.3, 0, 0], [6, -1, 13, 0, 0, 0]], fov: 44, aperture: 0.08, bloom: 0.75, far: 300 }, atomes: { path: [[-1, 1.4, 15.5, 1.2, 0.3, 2], [1.4, 1, 14.2, 1.8, 0.4, 4], [4.4, 1.2, 13, 2.4, 0.5, 5]], fov: 42, aperture: 0.12, bloom: 0.5, far: 300 } },
-    labels: { etoile: [['Étoile massive', 'forge l’oxygène', V(1.6, 2.4, 1)]], atomes: [['Mes atomes', 'changent de partenaires', union]] },
-    update({ t, p, id }) {
-      birth.visible = id === 'etoile'; world.visible = id === 'atomes'; globe.rotation.y = t * 0.03;
-      const d = cosmos.dummy ??= new THREE.Object3D(); seeds.forEach(([n, q], i) => { const u = (q + t * 0.06) % 1; d.position.copy(n).multiplyScalar(3 + u * 13); d.scale.setScalar(smooth(0, 0.1, u) * (1 - u) + 0.001); d.updateMatrix(); nuclei.setMatrixAt(i, d.matrix); }); nuclei.instanceMatrix.needsUpdate = true;
-      const joined = smooth(0.3, 0.5, p) * (1 - smooth(0.66, 0.74, p)) + smooth(0.86, 0.95, p), loose = 1 - joined; protons.forEach((m, i) => m.position.set((i ? -1 : 1) * mix(0.5, 1.9, loose), 0.4 + loose * Math.sin(t + i * 2) * 0.5, loose * 0.5)); const fused = joined > 0.93; whole.visible = fused; oxygen.visible = !fused; protons.forEach((m) => { m.visible = !fused; }); whole.rotation.y = Math.sin(t * 0.6) * 0.5;
     },
   };
 }

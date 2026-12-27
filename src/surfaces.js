@@ -24,7 +24,6 @@ rough=.74-.14*late+.1*pore;return .00032*late+.00042*fibre-.0003*pore-.0005*knot
 const RECIPES = {
   bardage: { size: [2.4, 1.04], pixels: [2048, 1024], tone: '#a87c51', glsl: `float row=floor(uv.y*8.),l=fract(uv.y*8.);vec2 p=vec2(uv.x*2.4+hash(vec2(row,2.),1.)*2.4,l*.13);
 float h=wood(p,.13,row+1.,2.4,tone,rough),edge=min(l,1.-l)*.13,gap=1.-smoothstep(.0016,.0042,edge);tone*=mix(1.,.16,gap);tone*=1.-.22*(1.-smoothstep(.004,.02,edge));rough=mix(rough,.95,gap);
-vec2 nail=vec2((fract(uv.x*4.)-.5)*.6,(abs(l-.5)-.3)*.13);float head=1.-smoothstep(.003,.0042,length(nail));tone=mix(tone,vec3(.3,.3,.29),head);tone*=1.-.35*exp(-max(0.,-nail.y)*60.)*(1.-smoothstep(.002,.006,abs(nail.x)))*step(nail.y,0.)*(1.-head);
 return h-.0035*gap+(l-.5)*.0012*(hash(vec2(row,5.),2.)-.3)-.0007*(1.-smoothstep(.0,.009,edge));` },
   charpente: { size: [2.4, 0.4], pixels: [2048, 512], tone: '#ad8055', glsl: 'return wood(vec2(uv.x*2.4,uv.y*.4),.4,21.,2.4,tone,rough)*1.2;' },
   gravier: { size: [1.2, 1.2], pixels: [1024, 1024], tone: '#8b857a', glsl: `vec3 big=cells(uv,vec2(46.),1.),small=cells(uv,vec2(104.),5.);float dome=smoothstep(0.,.34,big.y),fine=smoothstep(0.,.3,small.y),h=max(dome*(.6+.4*big.z),fine*.42*(.5+.5*small.z)),k=dome*(.6+.4*big.z)>fine*.42?big.z:small.z;

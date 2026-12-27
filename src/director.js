@@ -39,9 +39,10 @@ export class Director {
   /** Un plan peut reprendre exactement la dernière image du précédent : si celui-ci est allé au bout, on enchaîne sans fondu. */
   continues(from, to) { return this.finished === from.id && this.ready.has(to.scene) && this.set(to.scene).shots[to.id].continues === from.id; }
 
-  /** Construit un décor et compile ses matériaux sans bloquer l'affichage. */
+  /** Construit un décor, compile ses matériaux et décode ses images sans bloquer l'affichage. */
   async prepare(name) {
-    const { scene } = this.set(name); await this.cinema.compile(scene, this.camera);
+    const { scene, pictures = [] } = this.set(name); await Promise.all([this.cinema.compile(scene, this.camera), ...pictures.map((p) => p.loading)]);
+    pictures.forEach(({ texture }) => this.cinema.renderer.initTexture(texture));
     if (scene.userData.probe) captureReflections(this.cinema.renderer, scene);
     this.ready.add(name);
   }

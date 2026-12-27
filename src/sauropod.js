@@ -60,7 +60,7 @@ function nape(neck, place) {
 }
 const EYE = [0.345, 0.1, 0.24];
 
-const TINTS = Object.fromEntries(Object.entries({ flank: '#8d7a60', back: '#4f4538', belly: '#c2ae8c', mud: '#5a4a36', claw: '#2f2922' }).map(([k, c]) => [k, new THREE.Color(c)]));
+const TINTS = Object.fromEntries(Object.entries({ flank: '#8f8474', back: '#565046', belly: '#c4b69c', mud: '#4a3f31', claw: '#2f2922' }).map(([k, c]) => [k, new THREE.Color(c)]));
 
 /** Teinte de la peau : dos sombre à bandes irrégulières, ventre clair, pieds boueux. */
 function paint(geometry, grounds) {
@@ -109,7 +109,28 @@ export function sauropodGeometry(pose, ground = () => 0, water = 0, coarse = 1) 
   return { skin: sway(mergeGeometries([...[skin, head, whip, ...plates].map((g) => paint(g, ground)), palate, ...claws])), eyes: sway(eyes), muzzle: V(1.0, -0.14, 0).applyMatrix4(place) };
 }
 
-const hide = () => mat({ color: '#ffffff', vertexColors: true, freq: 2.6, bump: 0.4, hide: 15, rough: 0.82, rim: 0.12, rimColor: '#ffb870', rimPow: 3.5 });
+/** Écailles polygonales, plus petites sur le cou et la tête, séparées par des sillons et traversées de plis ; elles s'estompent avec la distance. */
+const SCALES = /* glsl */`
+vec3 pick3(vec3 p){return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453);}
+/** Écaille la plus proche : bord (0) à centre (1), tirage propre à l'écaille, et pente du bombé, déduite des deux centres voisins. */
+float scute(vec3 p,out float id,out vec3 slope){vec3 i=floor(p),f=p-i,a=vec3(0.),b=vec3(0.);float near=9.,next=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),c=pick3(i+g),to=f-g-.5-.36*(c*2.-1.);float d=dot(to,to);if(d<near){next=near;b=a;near=d;a=to;id=c.x;}else if(d<next){next=d;b=to;}}
+near=sqrt(near);next=sqrt(next);float edge=clamp((next-near)/.3,0.,1.);slope=(b/next-a/near)*6.*edge*(1.-edge)/.3;return edge*edge*(3.-2.*edge);}
+float fold(vec3 p){vec3 q=p*vec3(2.4,.75,.9);return smoothstep(.0,.16,abs(vn(q+.4*vn(p*2.))-.5));}
+float drape(vec3 p){return fold(p)*.03+vn(p*1.7)*.05;}`;
+
+function hide() {
+  const m = mat({ color: '#ffffff', vertexColors: true, rough: 0.78, rim: 0.1, rimColor: '#ffd9a0', rimPow: 3.5 }), weave = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, renderer) => {
+    weave(sh, renderer);
+    sh.fragmentShader = sh.fragmentShader.replace('float pit(vec3 p)', () => `${SCALES}\nfloat pit(vec3 p)`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float size=mix(13.,30.,smoothstep(3.6,9.,vPo.x)),fade=1.-smoothstep(.25,.75,fwidth(vPo.x+vPo.y+vPo.z)*size*.5),plate=1.,tone=.5;vec3 dome=vec3(0.);if(fade>.01)plate=scute(vPo*size,tone,dome);
+diffuseColor.rgb*=mix(1.,mix(.5,1.,plate)*(.86+.28*tone),fade)*mix(.68,1.,fold(vPo));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{float e=.02,h=drape(vPo);vec3 g=(vec3(drape(vPo+vec3(e,0.,0.)),drape(vPo+vec3(0.,e,0.)),drape(vPo+vec3(0.,0.,e)))-h)/e+dome*.0975*fade;g=normalMatrix*g;normal=normalize(normal-.9*(g-dot(g,normal)*normal));}`);
+  };
+  m.customProgramCacheKey = () => 'sauropode'; return m;
+}
 
 /** Animal prêt à placer ; `tick` balance la queue et, s'il surveille les alentours, le cou. */
 export function sauropod({ skin, eyes, muzzle }, seed = 0, calm = 1) {

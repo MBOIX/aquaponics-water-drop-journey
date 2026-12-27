@@ -6,7 +6,8 @@
     "test": "node --test test/*.test.js",
     "test:browser": "node test/navigation.browser.mjs dist/index.html",
     "build": "node build.mjs dist/index.html",
-    "lumiere": "node lumiere.mjs"
+    "lumiere": "node lumiere.mjs",
+    "terre": "node terre.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { V, mat, stage, add, group, instances, animateInstances, cullStill, random, motes, heroDrop, smooth } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { plankBox, tile } from '../surfaces.js';
+import { cladding } from '../cladding.js';
 import { lightField } from '../lightfield.js';
 import { forest } from '../plants.js';
 import { DOOR } from './serre-plan.js';
@@ -33,10 +34,10 @@ function shell(scene) {
   const pane = (w, h, x, y, z, rx, ry) => { const p = add(glazing, new THREE.PlaneGeometry(w, h), poly, x, y, z); p.rotation.set(rx, ry, 0); };
   for (let i = -2.5; i <= 2.5; i++) for (const s of [-1, 1]) { pane(0.96, 2.15, i, 2.42, s, s * -(Math.PI / 2 - 0.3805), 0); if (s < 0 || i < 1) pane(0.96, 1.18, i, 1.4, s * 2, 0, 0); }
   for (const x of [-3, 3]) for (const z of [-1.5, -0.5, 0.5, 1.5]) pane(0.96, 1.18, x, 1.4, z, 0, Math.PI / 2);
-  const boards = mat({ surface: 'bardage', rough: 1 }), cladding = (w, h, d) => plankBox([w, h, d], { name: 'bardage', along: 0, shift: [w * 0.31, 0] });
-  const wall = (w, x, z, ry) => { const b = add(frame, cladding(w, 0.78, 0.03), boards, x, 0.4, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; };
-  wall(6, 0, -2.03, 0); wall(4, -3.03, 0, Math.PI / 2); wall(4, 3.03, 0, Math.PI / 2); const south = group(frame), front = (w, x) => { add(south, cladding(w, 0.78, 0.03), boards, x, 0.4, 2.03).castShadow = true; };
-  front(DOOR.from + 3, (DOOR.from - 3) / 2); front(3 - DOOR.to, (3 + DOOR.to) / 2); doubleDoor(south, wood, boards);
+  const boards = mat({ surface: 'bardage', rough: 1, vertexColors: true }), south = group(frame);
+  const wall = (parent, length, x, z, turned = 0) => { const w = cladding(length, 0.78, 0.03, boards, Math.round(40 + x * 7 + z * 3)); w.position.set(x, 0.4, z); w.rotation.y = turned * Math.PI / 2; parent.add(w); };
+  wall(frame, 6, 0, -2.03); wall(frame, 4, -3.03, 0, 1); wall(frame, 4, 3.03, 0, 1);
+  wall(south, DOOR.from + 3, (DOOR.from - 3) / 2, 2.03); wall(south, 3 - DOOR.to, (3 + DOOR.to) / 2, 2.03); doubleDoor(south, wood, boards);
   return { roof, glazing, south, timber: { wood, boards } };
 }
 
@@ -47,7 +48,7 @@ function doubleDoor(parent, wood, boards) {
     const leaf = group(parent, hinge, 0, 2.04); leaf.rotation.y = side * -angle;
     const bar = (w, h, x, y) => { add(leaf, plankBox([w, h, 0.045], { shift: [x + side, y] }), wood, side * x, y, 0).castShadow = true; };
     bar(0.06, 1.92, 0.035, 0.98); bar(0.06, 1.92, width - 0.035, 0.98); [0.05, 0.8, 1.91].forEach((y) => bar(width, 0.06, width / 2, y));
-    add(leaf, plankBox([width - 0.12, 0.72, 0.02], { name: 'bardage', along: 0, shift: [side * 0.3, 0] }), boards, side * width / 2, 0.42, 0).castShadow = true;
+    const panel = cladding(width - 0.12, 0.72, 0.02, boards, 60 + side); panel.position.set(side * width / 2, 0.42, 0); leaf.add(panel);
   });
 }
 

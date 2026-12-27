@@ -53,6 +53,7 @@ export const references = {
   cleeves: article('Cleeves et al. 2014, Science', '10.1126/science.1258055'),
   wilde: article('Wilde et al. 2001, Nature', '10.1038/35051550'),
   meiboom: article('Meiboom 1961, J. Chem. Phys.', '10.1063/1.1700960'),
+  nasa: page('Images de la Terre : NASA, Blue Marble et Black Marble', 'https://science.nasa.gov/earth/earth-observatory/collections/blue-marble/'),
   eaves: article('Eaves et al. 2005, PNAS', '10.1073/pnas.0505125102'),
   angeli: article('Angeli & Marinova 2013, At. Data Nucl. Data Tables', '10.1016/j.adt.2011.12.006'),
   pdg: page('Particle Data Group', 'https://pdg.lbl.gov/'),

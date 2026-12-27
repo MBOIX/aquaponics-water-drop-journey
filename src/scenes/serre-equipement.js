@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { V, mat, add, group, instances, random, blob } from '../kit.js';
 import { plankBox, tile } from '../surfaces.js';
+import { cladding } from '../cladding.js';
 import { tankLiner } from '../tank.js';
 import { fish } from '../fish.js';
 import { tomato, cutting } from '../plants.js';
@@ -57,9 +58,9 @@ function standPipes(g, { black }) {
 /** Murets des cuves, habillés du même bardage que la serre, avec poteaux d'angle et couvertine. */
 function tankCladding(g, { boards, wood: plank }) {
   const { height, thickness } = ENCLOSURE;
-  ENCLOSURE_WALLS.forEach(([x, z, length, turned]) => {
-    const wall = add(g, plankBox([length, height, thickness], { name: 'bardage', along: 0 }), boards, x, height / 2, z), cap = add(g, plankBox([length + 0.04, 0.03, thickness + 0.05]), plank, x, height + 0.015 + turned * 0.001, z);
-    [wall, cap].forEach((m) => { m.rotation.y = turned * Math.PI / 2; m.castShadow = m.receiveShadow = true; });
+  ENCLOSURE_WALLS.forEach(([x, z, length, turned], i) => {
+    const wall = cladding(length, height, thickness, boards, 80 + i), cap = add(g, plankBox([length + 0.04, 0.03, thickness + 0.05]), plank, x, height + 0.015 + turned * 0.001, z);
+    wall.position.set(x, height / 2, z); g.add(wall); cap.castShadow = cap.receiveShadow = true; [wall, cap].forEach((m) => { m.rotation.y = turned * Math.PI / 2; });
   });
   [-0.66, 2.96].forEach((x) => [-4.13, -2.27].forEach((z) => { add(g, plankBox([0.11, height + 0.02, 0.11]), plank, x, height / 2, z).castShadow = true; }));
 }
